@@ -1,0 +1,46 @@
+/* Estilos comunes de los simuladores CSPR-124 */
+:root {
+  --fondo: #0f172a; --panel: #111c33; --borde: #24324f; --texto: #e2e8f0; --tenue: #94a3b8;
+  --acento: #38bdf8; --ok: #34d399; --mal: #f87171; --aviso: #fbbf24; --morado: #a78bfa;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding: 14px 16px; }
+h1 { font-size: 1.15rem; margin: 0 0 4px; color: var(--acento); }
+.sub { color: var(--tenue); margin: 0 0 12px; font-size: .9rem; }
+.fila { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.col { flex: 1 1 300px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; }
+.panel h2 { font-size: .95rem; margin: 0 0 8px; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
+button, select, input[type=text], input[type=number] {
+  font: inherit; color: var(--texto); background: #1e293b; border: 1px solid var(--borde);
+  border-radius: 8px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--acento); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.prim { background: #0369a1; border-color: #0ea5e9; }
+button.peligro { background: #7f1d1d; border-color: var(--mal); }
+.controles { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+code, pre, .mono { font-family: var(--mono); font-size: .86rem; }
+pre { background: #0b1222; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin: 6px 0; overflow: auto; }
+.linea { padding: 1px 6px; border-radius: 4px; white-space: pre; }
+.linea.activa { background: #164e63; outline: 1px solid var(--acento); }
+.linea.hecha { color: var(--tenue); }
+.ok { color: var(--ok); } .mal { color: var(--mal); } .aviso { color: var(--aviso); } .tenue { color: var(--tenue); }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--borde); font-size: .8rem; margin: 2px; }
+.log { max-height: 170px; overflow: auto; font-size: .88rem; }
+.log div { padding: 3px 0; border-bottom: 1px dashed #1e293b; }
+.caja { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 34px; padding: 0 6px;
+  border: 1px solid var(--borde); border-radius: 6px; background: #1e293b; margin: 2px; font-family: var(--mono); transition: all .25s; }
+.caja.nueva { border-color: var(--ok); box-shadow: 0 0 0 2px #064e3b; }
+.caja.sale { border-color: var(--mal); }
+.caja.vacia { opacity: .35; border-style: dashed; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid var(--borde); padding: 5px 7px; text-align: left; font-size: .9rem; }
+th { color: var(--tenue); font-weight: 600; }
+.num { font-size: 1.3rem; font-weight: 700; }
+.pie { margin-top: 10px; color: var(--tenue); font-size: .82rem; }
+svg text { fill: var(--texto); font-family: system-ui, sans-serif; }
+@media (max-width: 640px) { body { padding: 10px; } }

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · HashSet, equals y hashCode</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .cubeta { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dashed #1e293b; }
+  .cubeta .i { width: 34px; color: var(--tenue); font-family: var(--mono); }
+  .nodo { border: 1px solid var(--acento); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: .82rem; }
+  .nodo.dup { border-color: var(--mal); background: #450a0a; }
+  .nodo.nuevo { box-shadow: 0 0 0 2px var(--ok); }
+  .nodo.visto { box-shadow: 0 0 0 2px var(--aviso); }
+  .flecha { color: var(--tenue); }
+</style>
+</head>
+<body>
+<h1>HashSet por dentro: <code>equals</code> y <code>hashCode</code></h1>
+<p class="sub">Un <code>HashSet</code> usa <code>hashCode()</code> para elegir la cubeta y <code>equals()</code> para comparar dentro de ella. Si falla cualquiera de los dos, aparecen <b>repetidos</b>.</p>
+<div class="controles">
+  <label>hashCode: <select id="hc">
+    <option value="objects">Objects.hash(fila, col)</option>
+    <option value="ninguno">no sobrescrito (identidad)</option>
+    <option value="uno">return 1;  (malo)</option>
+  </select></label>
+  <label>equals: <select id="eq">
+    <option value="campos">compara fila y col</option>
+    <option value="ninguno">no sobrescrito (==)</option>
+  </select></label>
+</div>
+<div class="controles">
+  <span class="mono">new Celda(</span><input id="f" type="number" value="2" min="0" max="9" style="width:60px"><span class="mono">,</span>
+  <input id="c" type="number" value="3" min="0" max="9" style="width:60px"><span class="mono">)</span>
+  <button id="add" class="prim">set.add(…)</button>
+  <button id="contains">set.contains(…)</button>
+  <button id="azar">10 al azar</button>
+  <button id="reset" class="peligro">Vaciar</button>
+</div>
+<div class="fila">
+  <div class="col panel" style="flex:1.5 1 420px"><h2>Cubetas <span class="tenue" id="info"></span></h2><div id="tabla"></div></div>
+  <div class="col panel">
+    <h2>Código de Celda</h2><pre id="cod"></pre>
+    <h2>Resultado</h2><div id="res"></div>
+    <table style="margin-top:8px">
+      <tr><th>size()</th><td id="size">0</td></tr>
+      <tr><th>repetidos lógicos</th><td id="dups">0</td></tr>
+      <tr><th>llamadas a equals</th><td id="neq">0</td></tr>
+    </table>
+  </div>
+</div>
+<p class="pie">Simplificado de OpenJDK: cubeta = (h ^ (h &gt;&gt;&gt; 16)) &amp; (capacidad − 1). Aquí empieza con 8 cubetas (Java usa 16) y se duplica al superar el 75 % de ocupación.</p>
+<script>
+const $ = id => document.getElementById(id);
+let cap, tabla, size, neq, idObj, ult;
+function reset() { cap = 8; tabla = Array.from({ length: cap }, () => []); size = 0; neq = 0; idObj = 0; ult = null; $('res').innerHTML = ''; render(); }
+function identidad() { idObj++; return ((idObj * 0x9E3779B1) >>> 0) & 0x7fffffff; }
+function hash(o) { const m = $('hc').value; return m === 'objects' ? 31 * (31 + o.f) + o.c : m === 'uno' ? 1 : o.ih; }
+function iguales(a, b) { neq++; return $('eq').value === 'campos' ? a.f === b.f && a.c === b.c : a === b; }
+const cubeta = h => (h ^ (h >>> 16)) & (cap - 1);
+function nueva() { return { f: +$('f').value, c: +$('c').value, ih: identidad() }; }
+function buscar(o) {
+  const h = hash(o), i = cubeta(h); let comps = 0;
+  for (const x of tabla[i]) { if (hash(x) === h) { comps++; if (iguales(x, o)) return { i, h, x, comps }; } }
+  return { i, h, x: null, comps };
+}
+function crecer() {
+  const viejos = tabla.flat(); cap *= 2; tabla = Array.from({ length: cap }, () => []);
+  for (const o of viejos) tabla[cubeta(hash(o))].push(o);
+  return `<div class="aviso">Ocupación &gt; 75 %: la tabla crece a ${cap} cubetas y se redistribuye todo.</div>`;
+}
+function add(o, silencioso) {
+  const r = buscar(o);
+  if (r.x) { ult = { o: r.x, tipo: 'visto' }; if (!silencioso) $('res').innerHTML = `hash = ${r.h} → cubeta ${r.i}. <code>equals</code> encontró una igual: <span class="ok">add devuelve false</span>, no se repite.`; return; }
+  tabla[r.i].push(o); size++; ult = { o, tipo: 'nuevo' };
+  let txt = `hash = ${r.h} → cubeta ${r.i}. ${tabla[r.i].length > 1 ? `Comparó con ${r.comps} elemento(s) de la cubeta y ninguno fue igual` : 'Cubeta vacía'}: <b>add devuelve true</b>.`;
+  if (size > cap * 0.75) txt += crecer();
+  if (!silencioso) $('res').innerHTML = txt;
+}
+$('add').onclick = () => { add(nueva()); render(); };
+$('contains').onclick = () => {
+  const o = nueva(); const r = buscar(o);
+  ult = r.x ? { o: r.x, tipo: 'visto' } : null;
+  $('res').innerHTML = `hash = ${r.h} → cubeta ${r.i}. contains devuelve <b class="${r.x ? 'ok' : 'mal'}">${!!r.x}</b>` +
+    (!r.x && tabla.flat().some(x => x.f === o.f && x.c === o.c) ? ' <span class="mal">aunque ya hay una Celda(' + o.f + ',' + o.c + ') en el set.</span>' : '');
+  render();
+};
+$('azar').onclick = () => { for (let k = 0; k < 10; k++) add({ f: Math.floor(Math.random() * 4), c: Math.floor(Math.random() * 4), ih: identidad() }, true); $('res').innerHTML = 'Se intentaron agregar 10 celdas con fila y col entre 0 y 3.'; render(); };
+$('reset').onclick = reset;
+$('hc').onchange = () => { reset(); codigo(); };
+$('eq').onchange = () => { reset(); codigo(); };
+function codigo() {
+  const eq = $('eq').value === 'campos' ? `    @Override public boolean equals(Object o) {\n        return o instanceof Celda c && c.fila == fila && c.col == col;\n    }\n` : '    // equals no sobrescrito: compara referencias (==)\n';
+  const hc = { objects: '    @Override public int hashCode() {\n        return Objects.hash(fila, col);\n    }\n', ninguno: '    // hashCode no sobrescrito: cada objeto tiene uno distinto\n', uno: '    @Override public int hashCode() { return 1; }  // todos a la misma cubeta\n' }[$('hc').value];
+  $('cod').textContent = `class Celda {\n    private final int fila, col;\n${eq}${hc}}`;
+}
+function render() {
+  const todos = tabla.flat(); const vistos = new Map(); let dups = 0;
+  for (const o of todos) { const k = o.f + ',' + o.c; vistos.set(k, (vistos.get(k) || 0) + 1); }
+  for (const v of vistos.values()) dups += v - 1;
+  $('tabla').innerHTML = tabla.map((b, i) => `<div class="cubeta"><span class="i">[${i}]</span>${b.map((o, j) =>
+    `${j ? '<span class="flecha">→</span>' : ''}<span class="nodo ${vistos.get(o.f + ',' + o.c) > 1 ? 'dup' : ''} ${ult && ult.o === o ? ult.tipo : ''}" title="hash ${hash(o)}">(${o.f},${o.c})</span>`).join('') || '<span class="tenue">·</span>'}</div>`).join('');
+  $('info').textContent = `· ${cap} cubetas · ocupación ${Math.round(size / cap * 100)} %`;
+  $('size').textContent = size; $('dups').innerHTML = dups ? `<span class="mal">${dups}</span>` : '<span class="ok">0</span>'; $('neq').textContent = neq;
+}
+codigo(); reset();
+</script>
+</body>
+</html>

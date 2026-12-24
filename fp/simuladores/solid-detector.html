@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · ¿Qué principio SOLID se viola?</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .ops button { font-size: 1.3rem; font-weight: 800; width: 62px; height: 52px; margin: 4px; }
+  .ops button.bien { border-color: var(--ok); background: #064e3b; }
+  .ops button.malo { border-color: var(--mal); background: #450a0a; }
+  .leyenda span { display: inline-block; margin-right: 14px; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Detector SOLID</h1>
+<p class="sub">Lee el fragmento y elige el principio que <b>más claramente</b> se viola.</p>
+<div class="leyenda tenue">
+  <span><b>S</b> responsabilidad única</span><span><b>O</b> abierto/cerrado</span><span><b>L</b> sustitución de Liskov</span><span><b>I</b> segregación de interfaces</span><span><b>D</b> inversión de dependencias</span>
+</div>
+<div class="panel" style="margin-top:10px">
+  <h2>Caso <span id="num"></span> <span id="punt" class="tenue"></span></h2>
+  <pre id="cod"></pre>
+  <div class="ops" id="ops"></div>
+  <div id="fb"></div>
+  <div class="controles" style="margin-top:8px"><button id="sig" class="prim">Siguiente caso</button></div>
+</div>
+<script>
+const CASOS = [
+  { p: 'S', c: `class Reporte {
+    String generar(Operacion op) { ... }
+    void guardarEnArchivo(String texto) { ... }
+    void enviarPorCorreo(String texto, String destino) { ... }
+}`, e: 'Tiene tres razones para cambiar: el formato, el almacenamiento y el envío.', f: 'Separar en <code>Reporte</code>, <code>RepositorioReportes</code> y <code>EnvioCorreo</code>.' },
+  { p: 'O', c: `double costo(Transporte t, int km) {
+    if (t.tipo.equals("bus")) return km * 0.8;
+    else if (t.tipo.equals("avioneta")) return km * 4.5;
+    else if (t.tipo.equals("lancha")) return km * 2.1;
+    throw new IllegalArgumentException(t.tipo);
+}`, e: 'Cada transporte nuevo obliga a modificar este método.', f: 'Interfaz <code>Transporte</code> con <code>costo(int km)</code>; cada clase implementa su tarifa.' },
+  { p: 'L', c: `class Dron extends Unidad {
+    @Override
+    public void moverA(Posicion p) {
+        throw new UnsupportedOperationException("los drones vuelan");
+    }
+}`, e: 'Quien usa una <code>Unidad</code> espera poder moverla; un <code>Dron</code> rompe ese contrato.', f: 'Revisar la jerarquía: quizá <code>Unidad</code> no debe tener <code>moverA</code> o el dron debe implementarlo a su manera.' },
+  { p: 'I', c: `interface Unidad {
+    void caminar();
+    void volar();
+    void nadar();
+}
+class Perro implements Unidad {
+    public void volar() { /* no aplica */ }
+    public void nadar() { /* no aplica */ }
+    public void caminar() { ... }
+}`, e: 'Obliga a implementar métodos que no tienen sentido para la clase.', f: 'Interfaces pequeñas: <code>Terrestre</code>, <code>Aerea</code>, <code>Acuatica</code>.' },
+  { p: 'D', c: `class Despachador {
+    private final ConsolaNotificador notificador = new ConsolaNotificador();
+
+    void asignar(Emergencia e, Unidad u) {
+        notificador.avisar(u + " va a " + e);
+    }
+}`, e: 'Una clase de alto nivel crea y depende de un detalle concreto: no se puede probar ni cambiar el canal.', f: 'Depender de <code>interface Notificador</code> y recibirlo por el constructor.' },
+  { p: 'S', c: `class Unidad {
+    void moverA(Posicion p) { ... }
+    void dibujarEnPantalla(Graphics g) { ... }
+    void guardarEnBaseDeDatos(Connection c) { ... }
+}`, e: 'La unidad sabe de movimiento, de interfaz gráfica y de persistencia.', f: 'Dejar en <code>Unidad</code> el dominio; dibujo y persistencia en otras clases.' },
+  { p: 'O', c: `int turnos(Unidad u, int distancia) {
+    if (u instanceof Perro) return distancia / 2;
+    if (u instanceof Dron) return distancia / 3;
+    return distancia;
+}`, e: 'Con cada tipo de unidad nueva hay que editar este método.', f: 'Polimorfismo: <code>u.velocidad()</code> y <code>Math.ceil((double) distancia / u.velocidad())</code>.' },
+  { p: 'L', c: `class Rectangulo { void setAncho(int a) {...}  void setAlto(int h) {...} }
+class Cuadrado extends Rectangulo {
+    @Override void setAncho(int a) { super.setAncho(a); super.setAlto(a); }
+    @Override void setAlto(int h)  { super.setAncho(h); super.setAlto(h); }
+}
+// r.setAncho(5); r.setAlto(4);  ¿área 20?`, e: 'Un código que funciona con <code>Rectangulo</code> da otro resultado con <code>Cuadrado</code>.', f: 'No heredar: ambas pueden implementar <code>Figura</code> con <code>area()</code>.' },
+  { p: 'I', c: `interface Repositorio {
+    Reserva buscar(int id);
+    void guardar(Reserva r);
+    void borrar(int id);
+    byte[] exportarPdf();
+    void enviarRespaldoPorCorreo();
+}
+// ReporteSoloLectura solo necesita buscar()`, e: 'Los clientes dependen de métodos que no usan.', f: 'Separar <code>LectorReservas</code>, <code>EscritorReservas</code> y <code>Exportador</code>.' },
+  { p: 'D', c: `class Reporte {
+    void imprimir() {
+        var db = new MySqlConexion("localhost", "root", "1234");
+        var datos = db.consultar("SELECT ...");
+        ...
+    }
+}`, e: 'El reporte está atado a una base de datos concreta y a su configuración.', f: 'Recibir un <code>RepositorioDatos</code> (interfaz) por el constructor.' },
+];
+const $ = id => document.getElementById(id);
+let orden = [...CASOS.keys()].sort(() => Math.random() - .5), i = 0, ac = 0, tot = 0, resp = false;
+function mostrar() {
+  const c = CASOS[orden[i % orden.length]]; resp = false;
+  $('num').textContent = `${(i % orden.length) + 1} de ${orden.length}`;
+  $('cod').textContent = c.c; $('fb').innerHTML = '';
+  $('ops').innerHTML = ''; 'SOLID'.split('').forEach(p => { const b = document.createElement('button'); b.textContent = p; b.onclick = () => responder(b, p, c); $('ops').appendChild(b); });
+}
+function responder(b, p, c) {
+  if (resp) return; resp = true; tot++;
+  const bien = p === c.p; if (bien) ac++;
+  [...$('ops').children].forEach(x => { if (x.textContent === c.p) x.classList.add('bien'); else if (x === b) x.classList.add('malo'); });
+  $('fb').innerHTML = `<p>${bien ? '<span class="ok">¡Correcto!</span>' : `<span class="mal">Es ${c.p}.</span>`} ${c.e}</p><p><span class="ok">Cómo se arregla:</span> ${c.f}</p>`;
+  $('punt').textContent = `· aciertos ${ac}/${tot}`;
+}
+$('sig').onclick = () => { i++; mostrar(); };
+mostrar();
+</script>
+</body>
+</html>

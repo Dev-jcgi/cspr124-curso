@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Pila, cola y cola de prioridad</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .est { min-height: 260px; display: flex; gap: 4px; padding: 8px; background: #0b1222; border-radius: 8px; }
+  .est.vert { flex-direction: column-reverse; justify-content: flex-start; align-items: stretch; }
+  .est.hor { flex-direction: row; align-items: center; flex-wrap: wrap; align-content: flex-start; }
+  .em { border-radius: 6px; padding: 4px 8px; font-family: var(--mono); font-size: .82rem; border: 1px solid; }
+  .g2 { border-color: #94a3b8; } .g3 { border-color: #38bdf8; } .g4 { border-color: #fbbf24; } .g5 { border-color: #f87171; }
+  .em.sale { animation: sale .5s; } @keyframes sale { from { transform: scale(1.15); } }
+  .etq { color: var(--tenue); font-size: .78rem; }
+</style>
+</head>
+<body>
+<h1>Pila, cola y cola de prioridad</h1>
+<p class="sub">Llegan las mismas emergencias a las tres estructuras. ¿Cuál atiende primero cada una?</p>
+<div class="controles">
+  <button id="llega" class="prim">Llega una emergencia</button>
+  <button id="atender">Atender en las tres</button>
+  <button id="peek">peek() en las tres</button>
+  <button id="reset" class="peligro">Reiniciar</button>
+</div>
+<div class="fila">
+  <div class="col panel"><h2>Pila · <code>Deque</code> (LIFO)</h2><div class="etq">tope ↑</div><div id="pila" class="est vert"></div>
+    <pre>pila.push(e);  pila.pop();</pre><div id="rPila"></div></div>
+  <div class="col panel"><h2>Cola · <code>ArrayDeque</code> (FIFO)</h2><div class="etq">frente ← … ← final</div><div id="cola" class="est hor"></div>
+    <pre>cola.offer(e);  cola.poll();</pre><div id="rCola"></div></div>
+  <div class="col panel"><h2>Cola de prioridad (mayor gravedad)</h2>
+    <div class="etq">arreglo interno (montículo) — así lo muestra <code>toString()</code></div><div id="heap" class="est hor" style="min-height:90px"></div>
+    <div class="etq" style="margin-top:6px">orden real de salida con <code>poll()</code></div><div id="prio" class="est hor" style="min-height:90px"></div>
+    <pre>new PriorityQueue&lt;&gt;(Comparator
+    .comparingInt(Emergencia::gravedad)
+    .reversed());</pre><div id="rPrio"></div>
+    <p class="tenue" style="font-size:.8rem">Con gravedades iguales, <code>PriorityQueue</code> no garantiza el orden de llegada.</p></div>
+</div>
+<div class="panel" style="margin-top:12px"><h2>Registro</h2><div id="log" class="log mono"></div></div>
+<script>
+const TIPOS = [['PERDIDO', 2], ['CAIDA', 3], ['HIPOTERMIA', 4], ['AVALANCHA', 5]];
+let pila, cola, heap, n;
+const $ = id => document.getElementById(id);
+const cmp = (a, b) => b.g - a.g; // reversed por gravedad
+function up(k) { const x = heap[k]; while (k > 0) { const p = (k - 1) >>> 1; if (cmp(x, heap[p]) >= 0) break; heap[k] = heap[p]; k = p; } heap[k] = x; }
+function down(k) {
+  const x = heap[k], half = heap.length >>> 1;
+  while (k < half) { let c = 2 * k + 1; const r = c + 1; if (r < heap.length && cmp(heap[c], heap[r]) > 0) c = r; if (cmp(x, heap[c]) <= 0) break; heap[k] = heap[c]; k = c; }
+  heap[k] = x;
+}
+function poll() { if (!heap.length) return null; const top = heap[0]; const last = heap.pop(); if (heap.length) { heap[0] = last; down(0); } return top; }
+const txt = e => e ? `${e.id} ${e.tipo}(${e.g})` : 'null';
+const chip = e => `<span class="em g${e.g}">${txt(e)}</span>`;
+function log(t) { const d = document.createElement('div'); d.innerHTML = t; $('log').prepend(d); }
+function reset() { pila = []; cola = []; heap = []; n = 0; $('log').innerHTML = ''; ['rPila', 'rCola', 'rPrio'].forEach(id => $(id).innerHTML = ''); render(); }
+$('llega').onclick = () => {
+  const [tipo, g] = TIPOS[Math.floor(Math.random() * TIPOS.length)];
+  const e = { id: 'E' + (++n), tipo, g };
+  pila.push(e); cola.push(e); heap.push(e); up(heap.length - 1);
+  log(`llega ${txt(e)} → push / offer / offer`); render();
+};
+$('atender').onclick = () => {
+  let rp;
+  if (!pila.length) rp = '<span class="mal">pila.pop() → NoSuchElementException</span>';
+  else rp = `pila.pop() → <b>${txt(pila.pop())}</b> <span class="tenue">(la última que llegó)</span>`;
+  const c = cola.shift(); const p = poll();
+  $('rPila').innerHTML = rp;
+  $('rCola').innerHTML = `cola.poll() → <b>${txt(c)}</b> <span class="tenue">${c ? '(la primera que llegó)' : '(vacía: poll devuelve null)'}</span>`;
+  $('rPrio').innerHTML = `prio.poll() → <b>${txt(p)}</b> <span class="tenue">${p ? '(la más grave)' : '(vacía)'}</span>`;
+  log(`atender: ${rp.replace(/<[^>]+>/g, '')} | cola.poll() → ${txt(c)} | prio.poll() → ${txt(p)}`); render();
+};
+$('peek').onclick = () => {
+  $('rPila').innerHTML = `pila.peek() → ${txt(pila[pila.length - 1])} <span class="tenue">(mira sin quitar)</span>`;
+  $('rCola').innerHTML = `cola.peek() → ${txt(cola[0])}`;
+  $('rPrio').innerHTML = `prio.peek() → ${txt(heap[0])}`;
+};
+$('reset').onclick = reset;
+function render() {
+  $('pila').innerHTML = pila.map(chip).join('') || '<span class="tenue">vacía</span>';
+  $('cola').innerHTML = cola.map(chip).join('<span class="tenue">←</span>') || '<span class="tenue">vacía</span>';
+  $('heap').innerHTML = heap.map(chip).join('') || '<span class="tenue">vacía</span>';
+  const copia = heap.slice(); const orden = [];
+  const h0 = heap; heap = copia; while (heap.length) orden.push(poll()); heap = h0;
+  $('prio').innerHTML = orden.map(chip).join('<span class="tenue">→</span>') || '<span class="tenue">vacía</span>';
+}
+reset();
+</script>
+</body>
+</html>

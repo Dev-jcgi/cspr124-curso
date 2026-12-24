@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acceso del practitioner · CSPR-124</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1120; color: #e2e8f0;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  form { width: min(380px, 90vw); background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 28px; }
+  h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  p { margin: 0 0 16px; color: #94a3b8; font-size: .92rem; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155;
+                         background: #0b1120; color: inherit; font: inherit; margin: 6px 0 12px; }
+  .recordar { display: flex; gap: 8px; align-items: center; font-size: .9rem; color: #cbd5e1; margin-bottom: 16px; }
+  button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #38bdf8; color: #0b1120; font: inherit;
+           font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .error { color: #f87171; margin: 12px 0 0; }
+  .pie { margin: 16px 0 0; font-size: .85rem; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+<form id="acceso" hidden>
+  <h1>Acceso del practitioner</h1>
+  <p>Esta parte del sitio es para el Faculty Practitioner de CSPR-124.</p>
+  <label for="clave">Contraseña</label>
+  <input id="clave" type="password" autocomplete="current-password" required>
+  <label class="recordar"><input id="recordar" type="checkbox"> Recordar en este equipo</label>
+  <button>Entrar</button>
+  <p class="error" id="error" hidden>Contraseña incorrecta.</p>
+  <p class="pie"><a href="../index.html">Ir al sitio de los estudiantes</a></p>
+</form>
+<noscript>Para entrar hace falta JavaScript.</noscript>
+<script id="cifrado" type="application/json">{"v":1,"sal":"T7uBWBUWX2MwJahsWAB13w==","iter":600000,"iv":"4Ti2sOi01p/pnkz2","datos":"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"}</script>
+<script>
+// Página de acceso (la genera cifrar_fp.mjs). La página original va cifrada con AES-256-GCM; la clave se
+// obtiene de la contraseña con PBKDF2-SHA256. La clave (no la contraseña) se guarda en sessionStorage, y
+// también en localStorage si se marca «Recordar», para abrir las demás páginas sin volver a escribirla.
+(async () => {
+  const c = JSON.parse(document.getElementById('cifrado').textContent);
+  const NOMBRE = 'cspr124-fp-clave';
+  const bytes = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
+  const base64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+  const leer = () => { try { return sessionStorage.getItem(NOMBRE) || localStorage.getItem(NOMBRE); } catch (e) { return null; } };
+  const guardar = (valor, recordar) => {
+    try { sessionStorage.setItem(NOMBRE, valor); if (recordar) localStorage.setItem(NOMBRE, valor); } catch (e) { /* sin almacenamiento */ }
+  };
+  const descifrar = async crudo => {
+    const k = await crypto.subtle.importKey('raw', crudo, 'AES-GCM', false, ['decrypt']);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(c.iv) }, k, bytes(c.datos)));
+  };
+  // Pone la página original en lugar de esta (sin document.write, que Chrome puede bloquear con mala conexión).
+  // Los <script> así insertados no se ejecutan: se vuelven a crear en orden, esperando a que cargue cada uno.
+  const listo = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());
+  const copiarAtributos = (de, a) => {
+    [...a.attributes].forEach(x => a.removeAttribute(x.name));
+    [...de.attributes].forEach(x => a.setAttribute(x.name, x.value));
+  };
+  const mostrar = async html => {
+    await listo;
+    const original = new DOMParser().parseFromString(html, 'text/html');
+    copiarAtributos(original.documentElement, document.documentElement);
+    copiarAtributos(original.body, document.body);
+    document.head.replaceChildren(...[...original.head.childNodes].map(n => document.importNode(n, true)));
+    document.body.replaceChildren(...[...original.body.childNodes].map(n => document.importNode(n, true)));
+    for (const inerte of [...document.querySelectorAll('script')]) {
+      const s = document.createElement('script');
+      [...inerte.attributes].forEach(x => s.setAttribute(x.name, x.value));
+      s.async = false;
+      s.textContent = inerte.textContent;
+      const cargado = s.src ? new Promise(r => { s.onload = s.onerror = r; }) : null;
+      inerte.replaceWith(s);
+      if (cargado) await cargado;
+    }
+  };
+
+  const guardada = leer();
+  if (guardada && guardada.startsWith(c.sal + ':')) {
+    let html = null;
+    try { html = await descifrar(bytes(guardada.slice(c.sal.length + 1))); } catch (e) { /* clave de otra contraseña: se pide de nuevo */ }
+    if (html !== null) { await mostrar(html); return; }
+  }
+  const form = document.getElementById('acceso');
+  const error = document.getElementById('error');
+  form.hidden = false;
+  document.getElementById('clave').focus();
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const boton = form.querySelector('button');
+    boton.disabled = true;
+    error.hidden = true;
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(document.getElementById('clave').value), 'PBKDF2', false, ['deriveBits']);
+      const crudo = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(c.sal), iterations: c.iter }, base, 256);
+      const html = await descifrar(crudo);
+      guardar(c.sal + ':' + base64(crudo), document.getElementById('recordar').checked);
+      await mostrar(html);
+    } catch (e) {
+      error.hidden = false;
+      boton.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

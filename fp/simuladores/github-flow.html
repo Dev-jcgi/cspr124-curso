@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · GitHub Flow</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #g { background: #0b1222; border-radius: 8px; }
+  .rama-sel { min-width: 150px; }
+</style>
+</head>
+<body>
+<h1>GitHub Flow paso a paso</h1>
+<p class="sub">Crea una rama, haz commits, súbela, abre el Merge Request y llévala a <code>main</code>. El simulador te avisa si te saltas un paso.</p>
+
+<div class="controles">
+  <input id="nombre" type="text" value="feature/readme" size="16" aria-label="Nombre de la rama">
+  <button id="bRama">git switch -c</button>
+  <button id="bCommit">git commit</button>
+  <button id="bPush">git push</button>
+  <button id="bMR">Abrir MR</button>
+  <button id="bAprobar">Aprobar revisión</button>
+  <button id="bMerge" class="prim">Integrar en main</button>
+  <button id="bBorrar">Borrar rama</button>
+  <label class="tenue">rama: <select id="sel" class="rama-sel"></select></label>
+  <button id="bReset" class="peligro">Reiniciar</button>
+</div>
+
+<div class="fila">
+  <div class="col panel" style="flex:2 1 460px">
+    <h2>Historial (<code>git log --graph</code>)</h2>
+    <div style="overflow-x:auto"><svg id="g" height="230"></svg></div>
+  </div>
+  <div class="col panel">
+    <h2>Remotos y estado</h2>
+    <table id="estado"></table>
+  </div>
+</div>
+<div class="fila" style="margin-top:12px">
+  <div class="col panel"><h2>Terminal</h2><div id="term" class="log mono"></div></div>
+  <div class="col panel"><h2>Qué está pasando</h2><div id="msg" class="log"></div></div>
+</div>
+<p class="pie">Regla de oro: nadie hace commits directos en <code>main</code>. Un cambio = una rama corta + un Merge Request.</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORES = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa'];
+let S;
+
+function nuevoId() {
+  return ((S.n++ * 2654435761) >>> 0).toString(16).padStart(8, '0').slice(0, 7);
+}
+function log(cmd) { const d = document.createElement('div'); d.textContent = cmd; $('term').prepend(d); }
+function msg(txt, tipo = '') {
+  const d = document.createElement('div'); d.innerHTML = txt; if (tipo) d.className = tipo; $('msg').prepend(d);
+}
+function reset() {
+  S = { n: 1, commits: [], ramas: {}, actual: 'main', remoto: null, correcciones: [] };
+  const id = nuevoId();
+  S.commits.push({ id, lane: 0, parents: [], malo: false, merge: false });
+  S.ramas.main = { lane: 0, head: id, base: id, subido: id, mr: null, viva: true };
+  S.remoto = id;
+  $('term').innerHTML = ''; $('msg').innerHTML = '';
+  log('$ git clone git@github.com:JalaUniversity/rescate.git');
+  log('$ git remote set-url --add --push origin ...gitlab.com... (doble push)');
+  msg('Repositorio clonado. <code>main</code> está igual en GitHub y GitLab. Crea una rama para tu primer cambio.');
+  render();
+}
+function rama() { return S.ramas[S.actual]; }
+function laneLibre() {
+  const usados = Object.values(S.ramas).filter(r => r.viva).map(r => r.lane);
+  for (let l = 1; l <= 3; l++) if (!usados.includes(l)) return l;
+  return -1;
+}
+
+$('bRama').onclick = () => {
+  const nombre = $('nombre').value.trim();
+  if (!/^[a-z0-9._\/-]+$/i.test(nombre) || nombre === 'main') return msg('Usa un nombre de rama válido, por ejemplo <code>feature/menu</code> o <code>fix/typo</code>.', 'mal');
+  if (S.ramas[nombre] && S.ramas[nombre].viva) return msg(`La rama <code>${nombre}</code> ya existe.`, 'mal');
+  if (S.actual !== 'main') msg('Ojo: estás creando la rama desde <code>' + S.actual + '</code>. En GitHub Flow las ramas salen de <code>main</code>.', 'aviso');
+  const lane = laneLibre();
+  if (lane < 0) return msg('Hay demasiadas ramas abiertas. En GitHub Flow las ramas son cortas: integra o borra una antes.', 'aviso');
+  const base = rama().head;
+  S.ramas[nombre] = { lane, head: base, base, subido: null, mr: null, viva: true };
+  S.actual = nombre;
+  log(`$ git switch -c ${nombre}`);
+  msg(`Nueva rama <code>${nombre}</code> creada desde el último commit. Todavía no tiene commits propios.`);
+  const sig = { 'feature/readme': 'feature/menu', 'feature/menu': 'fix/typo' }[nombre] || 'feature/otra';
+  $('nombre').value = sig;
+  render();
+};
+
+$('bCommit').onclick = () => {
+  const r = rama(); const id = nuevoId();
+  const malo = S.actual === 'main';
+  S.commits.push({ id, lane: r.lane, parents: [r.head], malo, merge: false });
+  r.head = id;
+  log(`$ git commit -m "cambio ${S.commits.length - 1}"`);
+  if (malo) msg('⚠ Commit directo en <code>main</code>. En GitHub Flow todo cambio entra por una rama y un Merge Request (el commit queda marcado en rojo).', 'mal');
+  else msg(`Commit <code>${id}</code> en <code>${S.actual}</code>. Solo existe en tu computadora hasta que hagas push.`);
+  render();
+};
+
+$('bPush').onclick = () => {
+  const r = rama();
+  if (r.subido === r.head) return msg('No hay commits nuevos que subir.', 'tenue');
+  if (S.actual === 'main') {
+    log('$ git push');
+    S.remoto = r.head; r.subido = r.head;
+    S.correcciones.push(r.head);
+    msg('Subiste <code>main</code> directamente: Classroom 50 corrige, pero el cambio no tuvo revisión.', 'aviso');
+  } else {
+    log(r.subido ? '$ git push' : `$ git push -u origin ${S.actual}`);
+    msg(r.mr ? 'El Merge Request se actualiza solo con los commits nuevos.' : `La rama <code>${S.actual}</code> se subió a GitHub y a GitLab (doble push). Ahora abre el Merge Request.`, 'ok');
+    if (r.mr === 'aprobado') { r.mr = 'abierto'; msg('Como hay commits nuevos, la revisión vuelve a quedar pendiente.', 'aviso'); }
+    r.subido = r.head;
+  }
+  render();
+};
+
+$('bMR').onclick = () => {
+  const r = rama();
+  if (S.actual === 'main') return msg('El Merge Request se abre desde una rama hacia <code>main</code>, no desde <code>main</code>.', 'mal');
+  if (r.head === r.base) return msg('La rama no tiene commits: no hay nada que revisar.', 'mal');
+  if (!r.subido) return msg('Primero haz <b>push</b>: GitLab no conoce tu rama todavía.', 'mal');
+  if (r.mr) return msg('Esta rama ya tiene su Merge Request.', 'tenue');
+  r.mr = 'abierto';
+  log(`(GitLab) New merge request: ${S.actual} → main`);
+  msg('Merge Request abierto. Copia su enlace para tu informe y pide la revisión.', 'ok');
+  render();
+};
+
+$('bAprobar').onclick = () => {
+  const r = rama();
+  if (!r.mr || r.mr === 'integrado') return msg('No hay un Merge Request abierto en esta rama.', 'mal');
+  if (r.subido !== r.head) return msg('Tienes commits sin subir: haz push antes de pedir la aprobación.', 'mal');
+  r.mr = 'aprobado';
+  log('(GitLab) Approved ✔');
+  msg('Revisión aprobada. Ya puedes integrar en <code>main</code>.', 'ok');
+  render();
+};
+
+$('bMerge').onclick = () => {
+  const nombre = S.actual, r = rama();
+  if (nombre === 'main') return msg('Cámbiate a la rama que quieres integrar.', 'mal');
+  if (r.mr !== 'aprobado') return msg('Antes de integrar: push → Merge Request → aprobación.', 'mal');
+  const main = S.ramas.main;
+  if (main.head !== S.remoto) msg('Tu <code>main</code> local tenía commits sin subir.', 'aviso');
+  const id = nuevoId();
+  S.commits.push({ id, lane: 0, parents: [main.head, r.head], malo: false, merge: true });
+  main.head = id; main.subido = id; S.remoto = id;
+  r.mr = 'integrado'; S.actual = 'main';
+  S.correcciones.push(id);
+  log('$ git switch main');
+  log('$ git pull');
+  log(`$ git merge --no-ff ${nombre}`);
+  log('$ git push');
+  msg(`<code>${nombre}</code> integrada con un commit de merge. GitLab marca el MR como <b>Merged</b> y Classroom 50 corrige <code>${id}</code>.`, 'ok');
+  render();
+};
+
+$('bBorrar').onclick = () => {
+  let nombre = S.actual;
+  if (nombre === 'main') nombre = Object.keys(S.ramas).find(n => n !== 'main' && S.ramas[n].viva && S.ramas[n].mr === 'integrado') || 'main';
+  const r = S.ramas[nombre];
+  if (nombre === 'main') return msg('No se borra <code>main</code>.', 'mal');
+  if (r.mr !== 'integrado') return msg(`<code>${nombre}</code> no está integrada: <code>git branch -d</code> se niega para que no pierdas trabajo.`, 'mal');
+  r.viva = false;
+  if (S.actual === nombre) S.actual = 'main';
+  log(`$ git branch -d ${nombre} && git push origin --delete ${nombre}`);
+  msg(`Rama <code>${nombre}</code> borrada. Sus commits siguen en <code>main</code>.`, 'ok');
+  render();
+};
+
+$('sel').onchange = () => {
+  S.actual = $('sel').value;
+  log(`$ git switch ${S.actual}`);
+  render();
+};
+$('bReset').onclick = reset;
+
+function render() {
+  // selector de ramas
+  const sel = $('sel'); sel.innerHTML = '';
+  for (const [n, r] of Object.entries(S.ramas)) if (r.viva) {
+    const o = document.createElement('option'); o.value = n; o.textContent = n; o.selected = n === S.actual; sel.appendChild(o);
+  }
+  // grafo
+  const g = $('g'); const W = Math.max(560, 70 + S.commits.length * 48); g.setAttribute('width', W);
+  const pos = {}; S.commits.forEach((c, i) => pos[c.id] = { x: 40 + i * 48, y: 30 + c.lane * 52, c });
+  let svg = '';
+  for (let l = 0; l < 4; l++) svg += `<line x1="0" x2="${W}" y1="${30 + l * 52}" y2="${30 + l * 52}" stroke="#1e293b" stroke-dasharray="2 6"/>`;
+  for (const c of S.commits) for (const p of c.parents) {
+    const a = pos[p], b = pos[c.id];
+    const color = COLORES[Math.max(a.c.lane, b.c.lane)];
+    svg += a.y === b.y ? `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="3"/>`
+      : `<path d="M${a.x},${a.y} C${a.x + 30},${a.y} ${b.x - 30},${b.y} ${b.x},${b.y}" fill="none" stroke="${color}" stroke-width="3"/>`;
+  }
+  for (const c of S.commits) {
+    const p = pos[c.id]; const color = c.malo ? '#f87171' : COLORES[c.lane];
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="${c.merge ? 10 : 8}" fill="${c.merge ? '#0b1222' : color}" stroke="${color}" stroke-width="3"><title>${c.id}</title></circle>`;
+    if (S.correcciones.includes(c.id)) svg += `<text x="${p.x - 5}" y="${p.y + 24}" font-size="12">✓</text>`;
+  }
+  const etiquetas = {};
+  for (const [n, r] of Object.entries(S.ramas)) if (r.viva) {
+    const p = pos[r.head]; const k = etiquetas[r.head] = (etiquetas[r.head] || 0) + 1;
+    svg += `<text x="${p.x + 12}" y="${p.y - 10 - (k - 1) * 14}" font-size="12" fill="${COLORES[r.lane]}" ${n === S.actual ? 'font-weight="700"' : ''}>${n === S.actual ? 'HEAD → ' : ''}${n}</text>`;
+  }
+  g.innerHTML = svg;
+  // estado
+  const r = rama();
+  const mrs = Object.entries(S.ramas).filter(([n, x]) => x.mr).map(([n, x]) => `<span class="chip">${n}: ${x.mr}</span>`).join('') || '<span class="tenue">ninguno</span>';
+  $('estado').innerHTML = `
+    <tr><th>Rama actual</th><td><code>${S.actual}</code></td></tr>
+    <tr><th>Commits sin subir</th><td>${r.subido === r.head ? '<span class="ok">0</span>' : '<span class="aviso">sí</span>'}</td></tr>
+    <tr><th>main en GitHub</th><td><code>${S.remoto}</code></td></tr>
+    <tr><th>main en GitLab</th><td><code>${S.remoto}</code> <span class="tenue">(doble push)</span></td></tr>
+    <tr><th>Merge Requests</th><td>${mrs}</td></tr>
+    <tr><th>Autocorrecciones</th><td>${S.correcciones.length} <span class="tenue">(✓ en el grafo)</span></td></tr>`;
+  $('bCommit').textContent = S.actual === 'main' ? 'git commit (¡en main!)' : 'git commit';
+}
+reset();
+</script>
+</body>
+</html>

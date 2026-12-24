@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Excepciones y pila de llamadas</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .marco { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; background: #0b1222; font-family: var(--mono); font-size: .85rem; }
+  .marco.tope { border-color: var(--acento); }
+  .vuelo { padding: 8px 10px; border-radius: 8px; background: #450a0a; border: 1px solid var(--mal); margin: 8px 0; font-family: var(--mono); }
+  #codigo .linea { font-size: .82rem; }
+</style>
+</head>
+<body>
+<h1>Excepciones: ¿quién la atrapa?</h1>
+<p class="sub">Elige el argumento y avanza paso a paso. Observa cómo la excepción “sube” por la pila de llamadas hasta encontrar un <code>catch</code> compatible, y que el <code>finally</code> se ejecuta siempre.</p>
+<div class="controles">
+  <label>args[0] = <select id="arg"><option>8</option><option>abc</option><option>2</option></select></label>
+  <label><input type="checkbox" id="conCatch" checked> main tiene <code>try/catch</code></label>
+  <button id="bAtras">◀</button>
+  <button id="bPaso" class="prim">Paso ▶</button>
+  <button id="bTodo">Hasta el final</button>
+  <span id="cont" class="tenue"></span>
+</div>
+<div class="fila">
+  <div class="col panel" style="flex:1.5 1 470px"><h2>Código</h2><pre id="codigo"></pre></div>
+  <div class="col panel">
+    <h2>Pila de llamadas</h2><div id="pila"></div>
+    <div id="exc"></div>
+    <h2>Salida</h2><pre id="salida"></pre>
+    <div id="nota"></div>
+  </div>
+</div>
+<script>
+function codigo(conCatch) {
+  const main = conCatch ? [
+    ['m0', 'public static void main(String[] args) {'],
+    ['m1', '    try {'],
+    ['m_call', '        int n = procesar(args[0]);'],
+    ['m_print', '        System.out.println("Mapa " + n + "x" + n);'],
+    ['m_catch', '    } catch (ParametroInvalidoException e) {'],
+    ['m_err', '        System.out.println("Error: " + e.getMessage());'],
+    ['m6', '    }'],
+    ['m_fin', '    System.out.println("Fin");'],
+    ['m8', '}'],
+  ] : [
+    ['m0', 'public static void main(String[] args) throws Exception {'],
+    ['m_call', '    int n = procesar(args[0]);'],
+    ['m_print', '    System.out.println("Mapa " + n + "x" + n);'],
+    ['m_fin', '    System.out.println("Fin");'],
+    ['m8', '}'],
+  ];
+  return main.concat([
+    ['b1', ''],
+    ['p0', 'static int procesar(String valor) throws ParametroInvalidoException {'],
+    ['p_try', '    try {'],
+    ['p_call', '        return leerTamano(valor);'],
+    ['p_fin', '    } finally {'],
+    ['p_print', '        System.out.println("procesar terminó");'],
+    ['p5', '    }'],
+    ['p6', '}'],
+    ['b2', ''],
+    ['l0', 'static int leerTamano(String valor) throws ParametroInvalidoException {'],
+    ['l_try', '    try {'],
+    ['l_parse', '        int n = Integer.parseInt(valor);'],
+    ['l_if', '        if (n < 4) throw new ParametroInvalidoException("mapa", valor);'],
+    ['l_ret', '        return n;'],
+    ['l_catch', '    } catch (NumberFormatException e) {'],
+    ['l_throw2', '        throw new ParametroInvalidoException("mapa", valor);'],
+    ['l7', '    }'],
+    ['l8', '}'],
+  ]);
+}
+function traza(v, conCatch) {
+  const M = { n: 'main', vars: `args = ["${v}"]` }, P = { n: 'procesar', vars: `valor = "${v}"` };
+  const L = n => ({ n: 'leerTamano', vars: `valor = "${v}"` + (n !== undefined ? `, n = ${n}` : '') });
+  const pie = `ParametroInvalidoException: Parámetro inválido: mapa=${v}`;
+  const T = [
+    { k: 'm_call', pila: [M], nota: '<code>main</code> llama a <code>procesar</code>: se apila un marco nuevo.' },
+    { k: 'p_call', pila: [M, P], nota: '<code>procesar</code> entra al <code>try</code> y llama a <code>leerTamano</code>.' },
+  ];
+  const num = /^[+-]?\d+$/.test(v) ? parseInt(v, 10) : NaN;
+  if (!isNaN(num) && num >= 4) {
+    T.push({ k: 'l_parse', pila: [M, P, L(num)], nota: `<code>parseInt</code> convierte "${v}" en ${num}.` });
+    T.push({ k: 'l_if', pila: [M, P, L(num)], nota: `${num} ≥ 4: no se lanza nada.` });
+    T.push({ k: 'l_ret', pila: [M, P, L(num)], nota: `<code>leerTamano</code> devuelve ${num} y su marco se desapila.` });
+    T.push({ k: 'p_print', pila: [M, P], out: 'procesar terminó', nota: 'El <code>finally</code> se ejecuta <b>incluso</b> cuando hay un <code>return</code>.' });
+    T.push({ k: 'm_print', pila: [M], out: `Mapa ${num}x${num}`, nota: 'De vuelta en <code>main</code> con n = ' + num + '.' });
+    T.push({ k: 'm_fin', pila: [M], out: 'Fin', nota: 'El programa termina normalmente.' });
+    return T;
+  }
+  if (isNaN(num)) {
+    T.push({ k: 'l_parse', pila: [M, P, L()], exc: `NumberFormatException: For input string: "${v}"`, nota: '<code>parseInt</code> no puede convertir el texto y <b>lanza</b> <code>NumberFormatException</code>.' });
+    T.push({ k: 'l_catch', pila: [M, P, L()], exc: `NumberFormatException: For input string: "${v}"`, nota: 'El <code>catch (NumberFormatException e)</code> de <code>leerTamano</code> es compatible: la atrapa.' });
+    T.push({ k: 'l_throw2', pila: [M, P, L()], exc: pie, nota: '…y la <b>traduce</b> a un error del dominio: <code>ParametroInvalidoException</code>.' });
+  } else {
+    T.push({ k: 'l_parse', pila: [M, P, L(num)], nota: `"${v}" sí es un número: n = ${num}.` });
+    T.push({ k: 'l_if', pila: [M, P, L(num)], exc: pie, nota: `${num} < 4: se lanza <code>ParametroInvalidoException</code>.` });
+    T.push({ k: 'l_catch', pila: [M, P, L(num)], exc: pie, nota: 'Este <code>catch</code> es para <code>NumberFormatException</code>: <b>no</b> es compatible, no la atrapa. La excepción sale del método.' });
+  }
+  T.push({ k: 'p_print', pila: [M, P], exc: pie, out: 'procesar terminó', nota: 'Sube a <code>procesar</code>, que no tiene <code>catch</code>… pero su <code>finally</code> se ejecuta antes de seguir subiendo.' });
+  if (conCatch) {
+    T.push({ k: 'm_catch', pila: [M], exc: pie, nota: 'Llega a <code>main</code>: su <code>catch (ParametroInvalidoException e)</code> la atrapa. La línea "Mapa…" nunca se ejecutó.' });
+    T.push({ k: 'm_err', pila: [M], out: `Error: Parámetro inválido: mapa=${v}`, nota: 'Se muestra un mensaje claro al usuario.' });
+    T.push({ k: 'm_fin', pila: [M], out: 'Fin', nota: 'El programa continúa y termina normalmente.' });
+  } else {
+    T.push({ k: 'm_call', pila: [M], exc: pie, nota: '<code>main</code> no la atrapa: la excepción sale de <code>main</code>…' });
+    T.push({ k: 'm8', pila: [], err: `Exception in thread "main" ${pie}\n\tat Main.leerTamano(Main.java)\n\tat Main.procesar(Main.java)\n\tat Main.main(Main.java)`, nota: '…y el programa <b>se cae</b> con la traza de la pila. "Fin" no se imprime. En el Capstone esto cuenta como error.' });
+  }
+  return T;
+}
+let T = [], i = -1;
+function preparar() { T = traza(document.getElementById('arg').value, document.getElementById('conCatch').checked); i = -1; render(); }
+document.getElementById('arg').onchange = preparar;
+document.getElementById('conCatch').onchange = preparar;
+document.getElementById('bPaso').onclick = () => { if (i < T.length - 1) { i++; render(); } };
+document.getElementById('bAtras').onclick = () => { if (i >= 0) { i--; render(); } };
+document.getElementById('bTodo').onclick = () => { i = T.length - 1; render(); };
+function render() {
+  const conCatch = document.getElementById('conCatch').checked;
+  const paso = T[i];
+  document.getElementById('codigo').innerHTML = codigo(conCatch).map(([k, t], n) =>
+    `<div class="linea ${paso && paso.k === k ? 'activa' : ''}">${String(n + 1).padStart(2)}  ${t.replace(/</g, '&lt;')}</div>`).join('');
+  document.getElementById('cont').textContent = `paso ${i + 1} de ${T.length}`;
+  const pila = paso ? paso.pila : [];
+  document.getElementById('pila').innerHTML = pila.length ? [...pila].reverse().map((m, j) =>
+    `<div class="marco ${j === 0 ? 'tope' : ''}"><b>${m.n}</b> <span class="tenue">${m.vars}</span></div>`).join('') : '<span class="tenue">vacía</span>';
+  document.getElementById('exc').innerHTML = paso && paso.exc ? `<div class="vuelo">⚡ En vuelo: ${paso.exc}</div>` : '';
+  const outs = T.slice(0, i + 1).filter(p => p.out).map(p => p.out);
+  const err = paso && paso.err ? paso.err : '';
+  document.getElementById('salida').innerHTML = outs.join('\n') + (err ? `\n<span class="mal">${err}</span>` : '');
+  document.getElementById('nota').innerHTML = paso ? paso.nota : 'Pulsa <b>Paso</b> para empezar.';
+}
+preparar();
+</script>
+</body>
+</html>
