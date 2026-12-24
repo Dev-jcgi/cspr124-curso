@@ -1,6 +1,6 @@
 # Programación 2 · CSPR-124
 
-Sitio del curso para los estudiantes: **https://dev-jcgi.github.io/cspr124-curso/**
+Sitio del curso para los estudiantes: **https://jcgi.lat/cspr124-curso/**
 
 - Presentaciones de las 20 sesiones (reveal.js)
 - Guía de GitHub Flow
