@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S9 · jueves 4 de marzo · Observer, Decorator, Adapter y Template Method</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 9</h1><h2>Patrones de diseño</h2><p class="sesion">Sesión 2 · jueves 4 de marzo de 2027</p><p class="tema">Observer, Decorator, Adapter y Template Method</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Strategy, Factory y Builder</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">El usuario elige en tiempo de ejecución cómo ordenar las tropas (burbuja, inserción…). ¿Qué patrón describe <code>SortAlgorithm</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Strategy</li><li class="">Singleton</li><li class="">Observer</li><li class="">Adapter</li></ol><p class="fragment porque">Familia de algoritmos intercambiables detrás de una interfaz.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Decorator y Adapter en <code>java.io</code></h2><p><code>new BufferedReader(new InputStreamReader(System.in))</code>: <code>InputStreamReader</code> <strong>adapta</strong> bytes a caracteres y <code>BufferedReader</code> <strong>decora</strong> agregando un buffer. Las interfaces gráficas y los frameworks web se basan en <strong>Observer</strong> (oyentes de eventos).</p></section>
+<section data-bloque="Teoría · 30 min" class="denso" ><h1>Observer</h1>
+<p><strong>Problema:</strong> cuando un objeto cambia, otros deben enterarse, pero el objeto no debe depender de ellos.</p>
+<p><strong>Solución:</strong> el <em>sujeto</em> mantiene una lista de <em>observadores</em> (una interfaz) y les avisa.</p>
+<pre><code data-trim class="language-java">interface Suscriptor { void notificar(String evento); }
+
+class CanalYoutube {
+    private final List&lt;Suscriptor&gt; suscriptores = new ArrayList&lt;&gt;();
+    void suscribir(Suscriptor s) { suscriptores.add(s); }
+    void publicar(String video) { suscriptores.forEach(s -&gt; s.notificar(video)); }
+}
+</code></pre>
+<p>Se ve en interfaces gráficas (<em>listeners</em>), eventos de dominio y sistemas reactivos. El sujeto solo conoce la interfaz → <strong>bajo acoplamiento</strong>.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Decorator y Adapter</h1>
+<h3>Decorator</h3>
+<p><strong>Problema:</strong> agregar responsabilidades a un objeto <strong>dinámicamente</strong> sin crear una subclase por cada combinación (<code>CafeConLecheYCaramelo…</code>).</p>
+<p><strong>Solución:</strong> el decorador implementa la misma interfaz y <strong>envuelve</strong> a otro objeto.</p>
+<pre><code data-trim class="language-java">Bebida b = new Caramelo(new Leche(new Espresso()));
+b.costo();        // 10 + 3 + 2
+b.descripcion();  // &quot;Espresso + leche + caramelo&quot;
+</code></pre>
+<p><code>java.io</code> lo usa: <code>new BufferedReader(new InputStreamReader(System.in))</code>.</p></section><section data-bloque="Teoría · 30 min" class="" ><h3>Adapter</h3>
+<p><strong>Problema:</strong> una clase útil tiene una interfaz distinta a la que tu código espera.</p>
+<p><strong>Solución:</strong> una clase intermedia que implementa la interfaz esperada y traduce las llamadas.</p>
+<pre><code data-trim class="language-java">class TermometroAdapter implements SensorCelsius {
+    private final TermometroFahrenheit viejo;
+    public double celsius() { return (viejo.leerF() - 32) * 5 / 9; }
+}
+</code></pre></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Template Method</h1>
+<p><strong>Problema:</strong> varios algoritmos comparten la misma <strong>estructura</strong> y solo cambian algunos pasos.</p>
+<p><strong>Solución:</strong> una clase abstracta define el esqueleto en un método <code>final</code> y deja pasos abstractos.</p>
+<pre><code data-trim class="language-java">abstract class Reporte {
+    public final String generar() {          // la plantilla no se puede sobrescribir
+        return encabezado() + cuerpo() + pie();
+    }
+    protected String encabezado() { return &quot;== Reporte ==\n&quot;; }
+    protected abstract String cuerpo();      // cada subclase lo define
+    protected String pie() { return &quot;\n-- fin --&quot;; }
+}
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Template Method (cont.)</h3><p><strong>Strategy vs. Template Method:</strong> Strategy usa <strong>composición</strong> (se cambia en ejecución); Template Method usa <strong>herencia</strong> (se fija al compilar). Ante la duda, prefiere Strategy.</p>
+<h3>Antipatrón: patronitis</h3>
+<p>No agregues un patrón "porque sí". Primero el problema, luego el patrón. Código simple que funciona &gt; arquitectura imaginaria (YAGNI).</p></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Patrones de diseño</h3><iframe class="simframe" data-src="../simuladores/patrones.html" title="Patrones de diseño"></iframe><p class="enlace"><a href="../simuladores/patrones.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Strategy, Observer, Factory y Decorator en acción.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son desventajas típicas del Singleton? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Estado global difícil de probar</li><li class="fragment highlight-green correcta">Oculta dependencias</li><li class="">Impide tener una sola instancia</li><li class="fragment highlight-green correcta">Aumenta el acoplamiento</li></ol><p class="fragment porque">Su objetivo es justamente una sola instancia.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Un objeto debe avisar a otros cuando cambia, sin depender de sus clases concretas.</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Observer</li><li class="">Decorator</li><li class="">Builder</li><li class="">Adapter</li></ol><p class="fragment porque">El sujeto solo conoce la interfaz del observador.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Diferencia principal entre Strategy y Template Method:</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Strategy usa composición; Template Method, herencia</li><li class="">Son lo mismo</li><li class="">Template Method se cambia en ejecución</li><li class="">Strategy requiere clases abstractas</li></ol><p class="fragment porque">Strategy se puede cambiar en tiempo de ejecución.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: mostrar el ordenamiento paso a paso</h2><p class="tenue">Observer para que el algoritmo avise sin saber quién escucha.</p><ol><li class="fragment"><code>interface OyenteOrden { void intercambio(int i, int j); }</code>.</li><li class="fragment">El ordenador notifica a sus oyentes en cada intercambio.</li><li class="fragment">Un oyente imprime el estado; otro solo cuenta intercambios.</li><li class="fragment">Template Method: <code>OrdenBase</code> define <code>ordenar()</code> y las subclases solo <code>pasada()</code>.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: mostrar el ordenamiento paso a paso</h3><pre><code data-trim data-noescape class="language-java">public abstract class OrdenObservable&lt;T&gt; implements Ordenador&lt;T&gt; {
+    private final List&lt;OyenteOrden&gt; oyentes = new ArrayList&lt;&gt;();
+
+    public void suscribir(OyenteOrden o) { oyentes.add(o); }
+
+    protected void avisarIntercambio(int i, int j) {
+        for (OyenteOrden o : oyentes) o.intercambio(i, j);
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Observer y Decorator</h2><ol><li>Completa los decoradores (leche, caramelo) y el oyente de pedidos de los ejercicios.</li><li>Explica en una línea qué patrón usaste en cada clase.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/Leche.java</code></li><li><code>ejercicios/Caramelo.java</code></li><li><code>ejercicios/OyentePedido.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Medir y, si quieres, animar</h2><ol><li>Mide el tiempo del ordenamiento con <code>System.nanoTime()</code> y muéstralo.</li><li>Opcional: un Observer que imprima el tablero en cada paso.</li><li>Recuerda: el Laboratorio 9 es un PDF en Canvas (sin tarea en Classroom 50).</li></ol><p class="kiss"><b>KISS:</b> Una fábrica con un <code>switch</code> es suficiente. No necesitas reflexión ni registros dinámicos.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.9: patrones de diseño (entrega en PDF por Canvas)</td></tr><tr><td>Hito del Capstone</td><td>Algoritmos intercambiables y medidos</td></tr><tr><td>Entregable</td><td>Fábrica de <code>SortAlgorithm</code> según <code>a</code>, <code>Algorithm: [Invalid]</code> para valores desconocidos y tiempo medido.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Observer, Decorator, Adapter y Template Method</b>?</p><p class="tenue">Próxima sesión: martes 9 de marzo — Integración, validaciones y pruebas</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

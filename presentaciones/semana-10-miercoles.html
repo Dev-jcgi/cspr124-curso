@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S10 · miércoles 10 de marzo · Presentaciones finales</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 10</h1><h2>Capstone: integración y presentación final</h2><p class="sesion">Sesión 2 · miércoles 10 de marzo de 2027</p><p class="tema">Presentaciones finales</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Integración, validaciones y pruebas</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">¿Dónde está la nota oficial de la parte automática del Capstone?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">En el Release que genera GitHub Actions cada vez que cambia <code>main</code></li><li class="">Solo en Codio</li><li class="">En GitLab CI</li><li class="">La pone el estudiante en el README</li></ol><p class="fragment porque">Codio sirve para comprobarte; Classroom 50 registra la nota.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Demo day</h2><p>En la industria los equipos muestran su trabajo en una <em>demo</em> corta al final de cada iteración. Practicar una demo clara, que no dependa de la suerte, es una habilidad profesional.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Entrega final (Semana 10)</h1>
+<h3>Lista de control</h3>
+<ul>
+<li>[ ] <code>bash probar.sh</code> sin errores y los 10 checks en verde en <strong>Releases</strong>.</li>
+<li>[ ] <code>README.md</code> con: cómo compilar y ejecutar, decisiones de diseño, <strong>diagrama de clases</strong> (Mermaid) y qué algoritmos implementaste con su complejidad.</li>
+<li>[ ] Medición de tiempo del ordenamiento en la salida.</li>
+<li>[ ] Sin números mágicos, métodos cortos, nombres claros (Semana 7).</li>
+<li>[ ] Clases con una responsabilidad; algoritmos como <strong>Strategy</strong> y elección con una <strong>fábrica</strong> (Semanas 8 y 9).</li>
+<li>[ ] Todo el trabajo está integrado en <code>main</code> con sus Merge Requests; no quedan ramas con trabajo pendiente.</li>
+<li>[ ] Último <code>git push</code> de <code>main</code> <strong>antes de la fecha límite</strong> (revisa que llegó a GitLab).</li>
+</ul></section><section data-bloque="Teoría · 30 min" class="" ><h3>Presentación</h3>
+<p>Prepara 5–7 minutos: demo en vivo con un caso válido y uno inválido, tu diagrama de clases, un algoritmo explicado paso a paso y una decisión de diseño que cambiarías.</p></section></section>
+<section data-bloque="Teoría · 30 min" class="" ><h2>Cómo presentar en 7 minutos</h2>
+<table>
+<thead>
+<tr>
+<th>Minuto</th>
+<th>Qué mostrar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–1</td>
+<td>El problema en una frase</td>
+</tr>
+<tr>
+<td>1–3</td>
+<td>Demo en vivo: una entrada válida y una inválida</td>
+</tr>
+<tr>
+<td>3–5</td>
+<td>Diagrama de clases: jerarquía, <code>SortAlgorithm</code>, excepciones</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Una decisión de diseño de la que estés orgulloso (y por qué)</td>
+</tr>
+<tr>
+<td>6–7</td>
+<td>Qué mejorarías con más tiempo</td>
+</tr>
+</tbody>
+</table></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Parámetros de línea de comandos</h3><iframe class="simframe" data-src="../simuladores/cli-parametros.html" title="Parámetros de línea de comandos"></iframe><p class="enlace"><a href="../simuladores/cli-parametros.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Validar clave=valor y ejecutar Rescate en la Cordillera.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Terminaste el algoritmo Quick sort en la rama <code>feature/capstone-quick-sort</code> y el Merge Request fue aprobado. ¿Qué haces?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta"><code>git switch main</code>, <code>git pull</code>, <code>git merge --no-ff feature/capstone-quick-sort</code> y <code>git push</code></li><li class="">Pulsar <strong>Merge</strong> en GitLab y listo</li><li class="">Hacer <code>git push</code> en la rama: eso ya dispara la corrección</li><li class="">Cerrar el PR «Feedback» de GitHub</li></ol><p class="fragment porque">El merge se hace desde Codio para que <code>main</code> cambie en GitHub y en GitLab a la vez; solo así corre la corrección automática.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Con <code>a=x</code> (algoritmo inválido) el programa debe…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Mostrar <code>Algorithm: [Invalid]</code> y terminar normalmente</li><li class="">Lanzar una excepción</li><li class="">Usar Bubble por defecto sin avisar</li><li class="">Quedarse esperando</li></ol><p class="fragment porque">Las pruebas 5 y 6 lo revisan.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Ensayo de presentación</h2><p class="tenue">Que cada estudiante pruebe su demo antes de presentarla.</p><ol><li class="fragment">El FP presenta Rescate en 7 minutos como ejemplo.</li><li class="fragment">Cada estudiante prepara sus dos comandos de demo en un archivo de texto.</li><li class="fragment">Ronda de presentaciones con la rúbrica a la vista.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Ensayo de presentación</h3><pre><code data-trim data-noescape class="language-bash"># demo.txt
+java -cp out Troops a=i t=c o=n u=1,1,2,3,5 f=8
+java -cp out Troops a=z t=c o=n u=1,1,2,3,5</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Presentación y retroalimentación</h2><ol><li>Presenta tu Capstone.</li><li>Da retroalimentación a dos compañeros: una fortaleza y una mejora concreta.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Retrospectiva</h2><ol><li>Escribe en tu README: qué aprendiste, qué cambiarías y qué fue lo más difícil.</li></ol><p class="kiss"><b>KISS:</b> Termina lo que tienes antes de agregar extras. Un proyecto simple y completo gana a uno ambicioso a medias.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>Capstone: entrega final del Capstone</td></tr><tr><td>Hito del Capstone</td><td>Entrega final</td></tr><tr><td>Entregable</td><td>Validaciones completas, excepciones propias, medición de tiempo, README con UML y presentación.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Presentaciones finales</b>?</p><p class="tenue">¡Fin del curso!</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

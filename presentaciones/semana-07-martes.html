@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S7 · martes 16 de febrero · Nombres y funciones</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 7</h1><h2>Código limpio (avance del Capstone)</h2><p class="sesion">Sesión 1 · martes 16 de febrero de 2027</p><p class="tema">Nombres y funciones</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Elegir nombres que revelen la intención.</li><li class="fragment">Escribir funciones pequeñas que hagan una sola cosa.</li><li class="fragment">Reconocer <em>code smells</em> y refactorizar sin romper.</li><li class="fragment">Formatear y comentar solo lo necesario.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>La deuda técnica</h2><p>Ward Cunningham acuñó en 1992 la metáfora de la <strong>deuda técnica</strong>: el código apurado es un préstamo que se paga con intereses cada vez que alguien tiene que entenderlo o cambiarlo. Los equipos profesionales reservan tiempo para pagarla (refactorizar).</p></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Nombres que revelan intención</h1>
+<table>
+<thead>
+<tr>
+<th>❌</th>
+<th>✅</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int d; // días</code></td>
+<td><code>int diasDesdeUltimoPago;</code></td>
+</tr>
+<tr>
+<td><code>List&lt;int[]&gt; lst</code></td>
+<td><code>List&lt;Coordenada&gt; casillasLibres</code></td>
+</tr>
+<tr>
+<td><code>procesar()</code>, <code>manejar()</code>, <code>hacerCosas()</code></td>
+<td><code>calcularImpuesto()</code>, <code>enviarRecordatorio()</code></td>
+</tr>
+<tr>
+<td><code>if (estado == 3)</code></td>
+<td><code>if (pedido.estaEnviado())</code></td>
+</tr>
+<tr>
+<td><code>Manager</code>, <code>Data</code>, <code>Info</code>, <code>Helper</code></td>
+<td>nombres del dominio: <code>Planilla</code>, <code>Batallon</code></td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Reglas</h3>
+<ul>
+<li><strong>Clases</strong>: sustantivos (<code>Factura</code>). <strong>Métodos</strong>: verbos (<code>emitir</code>). <strong>Booleanos</strong>: preguntas (<code>esValido</code>, <code>tieneStock</code>).</li>
+<li>Pronunciables y buscables: <code>MAX_TROPAS</code> se encuentra; <code>12</code> no.</li>
+<li>Sin codificaciones ni prefijos (<code>strNombre</code>, <code>m_saldo</code>).</li>
+<li>Un concepto, una palabra: no mezcles <code>obtener</code>, <code>traer</code> y <code>get</code> para lo mismo.</li>
+<li>Longitud proporcional al alcance: <code>i</code> en un <em>for</em> de 3 líneas está bien; en un atributo, no.</li>
+</ul></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Funciones</h1>
+<ol>
+<li><strong>Pequeñas</strong>: si no entra en la pantalla, es demasiado larga (guía: ≤ 20 líneas).</li>
+<li><strong>Hacen una sola cosa</strong> y en un solo nivel de abstracción.</li>
+<li><strong>Pocos parámetros</strong> (0–2 ideal, 3 máximo). Muchos parámetros → crea un objeto.</li>
+<li><strong>Sin efectos secundarios ocultos</strong>: <code>validarUsuario()</code> no debería además iniciar sesión.</li>
+<li><strong>Separar consulta de comando</strong>: o devuelve algo, o cambia algo.</li>
+<li><strong>Sin banderas booleanas</strong>: <code>imprimir(true)</code> → <code>imprimirResumen()</code> y <code>imprimirDetalle()</code>.</li>
+<li><strong>Retorno temprano</strong> en lugar de <code>if</code> anidados (<em>guard clauses</em>).</li>
+</ol></section><section data-bloque="Teoría · 40 min" class="denso" ><h3 class="cont">Funciones (cont.)</h3><pre><code data-trim class="language-java">// Antes
+double precio(Pedido p) {
+    if (p != null) {
+        if (p.items() &gt; 0) {
+            if (p.cliente().esVip()) return p.total() * 0.9;
+            else return p.total();
+        }
+    }
+    return 0;
+}
+
+// Después
+double precio(Pedido p) {
+    if (p == null || p.items() == 0) return 0;
+    return p.cliente().esVip() ? p.total() * (1 - DESCUENTO_VIP) : p.total();
+}
+</code></pre></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Caza de code smells</h3><iframe class="simframe" data-src="../simuladores/code-smells.html" title="Caza de code smells"></iframe><p class="enlace"><a href="../simuladores/code-smells.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Encuentra los olores y mira la versión limpia.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuál es el mejor nombre para un booleano que indica si hay stock?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">tieneStock</li><li class="">stock</li><li class="">flag</li><li class="">s</li></ol><p class="fragment porque">Los booleanos se leen como preguntas.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta"><code>imprimir(true)</code> imprime el detalle y <code>imprimir(false)</code> el resumen. ¿Qué <em>smell</em> es?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Argumento bandera</li><li class="">Número mágico</li><li class="">Clase dios</li><li class="">Código muerto</li></ol><p class="fragment porque">Mejor dos métodos con nombres claros.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: renombrar y extraer funciones</h2><p class="tenue">Convertir un <code>main</code> de 80 líneas en una lectura de 6 líneas.</p><ol><li class="fragment">Partir de un <code>main</code> largo con variables <code>x</code>, <code>tmp</code>, <code>lista2</code>.</li><li class="fragment">Renombrar con el IDE (Shift+F6 en IntelliJ) hasta que se lea como prosa.</li><li class="fragment">Extraer métodos (Ctrl+Alt+M): <code>leerParametros</code>, <code>crearUnidades</code>, <code>despachar</code>, <code>imprimirReporte</code>.</li><li class="fragment">Ejecutar después de cada paso: refactorizar no cambia el comportamiento.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: renombrar y extraer funciones</h3><pre><code data-trim data-noescape class="language-java">public static void main(String[] args) {
+    try {
+        Map&lt;String, String&gt; params = Parametros.leer(args);
+        Operacion operacion = Operacion.desde(params);
+        operacion.despachar();
+        Reporte.imprimir(operacion);
+    } catch (ParametroInvalidoException e) {
+        System.out.println(e.getMessage());
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Refactoriza la factura</h2><ol><li>Refactoriza <code>Factura</code> (nombres, funciones, números mágicos) sin cambiar su salida.</li><li>Ejecuta las pruebas antes y después de cada cambio.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/Factura.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Avance: tres algoritmos</h2><ol><li>Completa 3 algoritmos que implementen <code>SortAlgorithm</code>.</li><li>Haz que <code>o</code> (orientación) y <code>f</code> (tamaño) funcionen.</li></ol><p class="kiss"><b>KISS:</b> Cada algoritmo en su clase y un <code>main</code> corto que delega. Limpio no es complicado.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Nombres y funciones</b>?</p><p class="tenue">Próxima sesión: jueves 18 de febrero — Code smells, formato y comentarios</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

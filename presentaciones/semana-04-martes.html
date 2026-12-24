@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4 · martes 26 de enero · Listas y genéricos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 4</h1><h2>Colecciones, genéricos y ordenamiento (Mid Capstone)</h2><p class="sesion">Sesión 1 · martes 26 de enero de 2027</p><p class="tema">Listas y genéricos</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Usar <code>List</code>/<code>ArrayList</code> y entender cómo crecen por dentro.</li><li class="fragment">Escribir clases y métodos genéricos.</li><li class="fragment">Ordenar con <code>Comparable</code> y <code>Comparator</code>.</li><li class="fragment">Implementar burbuja, inserción y selección y comparar su costo.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>¿Cuánto crece un ArrayList?</h2><p>En OpenJDK un <code>ArrayList</code> vacío reserva 10 espacios al primer <code>add</code> y, cuando se llena, crece <strong>50 %</strong> copiando el arreglo. Por eso agregar al final es rápido <em>en promedio</em> y conviene indicar la capacidad si sabes cuántos elementos tendrás.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1><code>List</code> y <code>ArrayList</code></h1>
+<pre><code data-trim class="language-java">List&lt;String&gt; nombres = new ArrayList&lt;&gt;();   // declara con la interfaz
+nombres.add(&quot;Ana&quot;);
+nombres.add(0, &quot;Luis&quot;);        // inserta al inicio
+nombres.get(1);                // &quot;Ana&quot;
+nombres.remove(&quot;Ana&quot;);
+nombres.contains(&quot;Luis&quot;);      // true
+List&lt;Integer&gt; fija = List.of(3, 1, 2);       // inmutable
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operación</th>
+<th><code>ArrayList</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get(i)</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>add(x)</code> al final</td>
+<td>O(1) amortizado</td>
+</tr>
+<tr>
+<td><code>add(0, x)</code> / <code>remove(0)</code></td>
+<td>O(n): desplaza elementos</td>
+</tr>
+<tr>
+<td><code>contains(x)</code></td>
+<td>O(n): usa <code>equals</code></td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Cuidado al borrar mientras recorres</h3>
+<pre><code data-trim class="language-java">for (String n : nombres) if (n.isEmpty()) nombres.remove(n);   // ConcurrentModificationException
+nombres.removeIf(String::isEmpty);                              // correcto
+</code></pre>
+<h3><code>int</code> vs <code>Integer</code></h3>
+<p>Las colecciones guardan <strong>objetos</strong>: <code>List&lt;Integer&gt;</code>. Java convierte solo (<em>autoboxing</em>), pero ojo con <code>list.remove(1)</code> (índice) vs <code>list.remove(Integer.valueOf(1))</code> (valor).</p></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Genéricos</h1>
+<p>Los genéricos permiten escribir código <strong>una vez</strong> para muchos tipos, con verificación al compilar.</p>
+<pre><code data-trim class="language-java">public class Caja&lt;T&gt; {
+    private T contenido;
+    public void guardar(T x) { contenido = x; }
+    public T sacar() { return contenido; }
+}
+Caja&lt;String&gt; c = new Caja&lt;&gt;();
+c.guardar(&quot;hola&quot;);
+String s = c.sacar();          // sin casts
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3>Métodos genéricos con límite</h3>
+<pre><code data-trim class="language-java">public static &lt;T extends Comparable&lt;T&gt;&gt; T maximo(List&lt;T&gt; lista) {
+    T max = lista.get(0);
+    for (T x : lista) if (x.compareTo(max) &gt; 0) max = x;
+    return max;
+}
+</code></pre>
+<p><code>T extends Comparable&lt;T&gt;</code> significa: "cualquier tipo que sepa compararse consigo mismo".</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Comodines (lectura)</h3>
+<ul>
+<li><code>List&lt;? extends Number&gt;</code>: puedo <strong>leer</strong> <code>Number</code>s (productor).</li>
+<li><code>List&lt;? super Integer&gt;</code>: puedo <strong>agregar</strong> <code>Integer</code>s (consumidor).</li>
+</ul></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: ArrayList por dentro</h3><iframe class="simframe" data-src="../simuladores/arraylist-capacidad.html" title="ArrayList por dentro"></iframe><p class="enlace"><a href="../simuladores/arraylist-capacidad.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Capacidad, crecimiento del 50 % y desplazamientos.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué debe devolver <code>a.compareTo(b)</code> si <code>a</code> debe ir <strong>antes</strong> que <code>b</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Un número negativo</li><li class="">Cero</li><li class="">Un número positivo</li><li class="">true</li></ol><p class="fragment porque">Negativo = antes, 0 = iguales, positivo = después.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuál es el costo en el peor caso de burbuja, selección e inserción?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">O(n²)</li><li class="">O(n log n)</li><li class="">O(n)</li><li class="">O(log n)</li></ol><p class="fragment porque">Los tres comparan pares en dos ciclos anidados.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: lista de emergencias y una caja genérica</h2><p class="tenue">Pasar de arreglos a listas y entender <code>&lt;T&gt;</code>.</p><ol><li class="fragment">Guardar emergencias en <code>List&lt;Emergencia&gt;</code> y recorrerlas con <code>for-each</code>.</li><li class="fragment">Mostrar por qué <code>List&lt;Object&gt;</code> obliga a castear y <code>List&lt;Emergencia&gt;</code> no.</li><li class="fragment">Escribir <code>Turno&lt;T&gt;</code> genérico que guarda 'el siguiente' elemento de cualquier tipo.</li><li class="fragment">Escribir <code>static &lt;T&gt; T ultimo(List&lt;T&gt; lista)</code>.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: lista de emergencias y una caja genérica</h3><pre><code data-trim data-noescape class="language-java">public class Turno&lt;T&gt; {
+    private final List&lt;T&gt; pendientes = new ArrayList&lt;&gt;();
+
+    public void agregar(T elemento) { pendientes.add(elemento); }
+
+    public T siguiente() {
+        if (pendientes.isEmpty()) throw new IllegalStateException(&quot;no hay pendientes&quot;);
+        return pendientes.remove(0);
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Listas y genéricos con pruebas</h2><ol><li><code>Alumno</code> con <code>compareTo</code> por nota y nombre.</li><li>Prueba agregar, quitar e iterar una lista sin <code>IndexOutOfBoundsException</code>.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/Alumno.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Mid Capstone: plan</h2><ol><li>Elige UN algoritmo para el Mid Capstone.</li><li>Decide cómo representar el tablero 6×6 (arreglo 2D de caracteres es suficiente).</li><li>Abre la rama <code>feature/mid-capstone</code>.</li></ol><p class="kiss"><b>KISS:</b> Tablero fijo, un algoritmo, sin parámetros opcionales. Primero que funcione; después lo generalizas.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Listas y genéricos</b>?</p><p class="tenue">Próxima sesión: jueves 28 de enero — Comparar y ordenar</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

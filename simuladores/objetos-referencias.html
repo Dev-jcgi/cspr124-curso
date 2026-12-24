@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Objetos y referencias</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .mem { position: relative; display: flex; gap: 70px; min-height: 260px; }
+  .pila, .heap { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .var { display: flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .var .n { padding: 6px 10px; background: #1e293b; min-width: 70px; font-family: var(--mono); }
+  .var .v { padding: 6px 10px; flex: 1; font-family: var(--mono); }
+  .obj { border: 2px solid var(--borde); border-radius: 10px; padding: 6px 10px; background: #0b1222; transition: all .3s; }
+  .obj .t { font-size: .8rem; color: var(--tenue); }
+  .obj .campo { font-family: var(--mono); font-size: .85rem; display: flex; justify-content: space-between; gap: 10px; }
+  .obj.basura { opacity: .45; border-style: dashed; }
+  .obj.basura .t::after { content: "  · sin referencias → recolector de basura"; color: var(--mal); }
+  .estatico { border: 1px dashed var(--morado); border-radius: 10px; padding: 6px 10px; font-family: var(--mono); font-size: .85rem; }
+  #flechas { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  #codigo .linea { cursor: default; }
+  .salida { font-family: var(--mono); min-height: 40px; }
+</style>
+</head>
+<body>
+<h1>Objetos y referencias</h1>
+<p class="sub">Una variable de tipo objeto no guarda el objeto: guarda una <b>referencia</b> (una flecha). Avanza línea por línea y predice qué pasará antes de hacer clic.</p>
+<div class="controles">
+  <select id="esc"></select>
+  <button id="bAtras">◀ Atrás</button>
+  <button id="bPaso" class="prim">Siguiente línea ▶</button>
+  <button id="bReset">Reiniciar</button>
+  <span id="cont" class="tenue"></span>
+</div>
+<div class="fila">
+  <div class="col panel" style="flex:1 1 360px">
+    <h2>Código</h2>
+    <pre id="codigo"></pre>
+    <h2>Salida</h2>
+    <pre id="salida" class="salida"></pre>
+    <div id="nota" class="aviso"></div>
+  </div>
+  <div class="col panel" style="flex:1.3 1 420px">
+    <h2>Memoria</h2>
+    <div class="mem" id="mem">
+      <div class="pila"><div class="tenue">Pila (variables de <code>main</code>)</div><div id="pila"></div></div>
+      <div class="heap"><div class="tenue">Heap (objetos)</div><div id="heap"></div></div>
+      <svg id="flechas"><defs><marker id="pt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker></defs></svg>
+    </div>
+  </div>
+</div>
+<script>
+// Cada paso describe el estado DESPUÉS de ejecutar la línea.
+// Variables: [nombre, idObjeto|null|valor primitivo]. Objetos: {id, clase, campos:[[nombre, valor|{ref:id}]]}
+const P = (f, c) => ({ clase: 'Posicion', campos: [['fila', f], ['col', c]] });
+const ESC = {
+  alias: {
+    titulo: 'Dos variables, un objeto (alias)',
+    codigo: [
+      'Posicion p = new Posicion(0, 0);',
+      'Unidad a = new Unidad("Guía", p);',
+      'Unidad b = a;',
+      'b.moverA(new Posicion(2, 3));',
+      'System.out.println(a.getPosicion());',
+      'p = null;',
+    ],
+    pasos: [
+      { vars: [['p', 1]], objs: { 1: P(0, 0) }, nota: '<code>new</code> crea el objeto en el heap; <code>p</code> guarda la flecha.' },
+      { vars: [['p', 1], ['a', 2]], objs: { 1: P(0, 0), 2: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 1 }]] } }, nota: 'La unidad guarda una referencia a la misma posición que <code>p</code>.' },
+      { vars: [['p', 1], ['a', 2], ['b', 2]], objs: { 1: P(0, 0), 2: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 1 }]] } }, nota: '<code>b = a</code> copia la <b>flecha</b>, no el objeto. Ahora hay dos nombres para la misma unidad.' },
+      { vars: [['p', 1], ['a', 2], ['b', 2]], objs: { 1: P(0, 0), 2: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 3 }]] }, 3: P(2, 3) }, nota: 'Movimos “b”… pero <code>a</code> apunta al mismo objeto. ¿Qué imprimirá la siguiente línea?' },
+      { vars: [['p', 1], ['a', 2], ['b', 2]], objs: { 1: P(0, 0), 2: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 3 }]] }, 3: P(2, 3) }, out: 'Posicion[fila=2, col=3]', nota: 'Imprime (2, 3): a y b son la misma unidad. Este es el error de alias más común.' },
+      { vars: [['p', null], ['a', 2], ['b', 2]], objs: { 1: P(0, 0), 2: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 3 }]] }, 3: P(2, 3) }, nota: 'Nadie apunta ya a Posicion(0,0): el recolector de basura la liberará.' },
+    ],
+  },
+  igualdad: {
+    titulo: '== compara flechas, equals compara contenido',
+    codigo: [
+      'Posicion x = new Posicion(1, 1);',
+      'Posicion y = new Posicion(1, 1);',
+      'System.out.println(x == y);',
+      'System.out.println(x.equals(y));',
+      'y = x;',
+      'System.out.println(x == y);',
+    ],
+    pasos: [
+      { vars: [['x', 1]], objs: { 1: P(1, 1) }, nota: 'Un objeto Posicion(1,1).' },
+      { vars: [['x', 1], ['y', 2]], objs: { 1: P(1, 1), 2: P(1, 1) }, nota: 'Otro objeto con los mismos valores. ¿Son “el mismo”?' },
+      { vars: [['x', 1], ['y', 2]], objs: { 1: P(1, 1), 2: P(1, 1) }, out: 'false', nota: '<code>==</code> pregunta si las flechas apuntan al mismo objeto: no.' },
+      { vars: [['x', 1], ['y', 2]], objs: { 1: P(1, 1), 2: P(1, 1) }, out: 'true', nota: '<code>equals</code> compara el contenido (un <code>record</code> lo genera solo).' },
+      { vars: [['x', 1], ['y', 1]], objs: { 1: P(1, 1), 2: P(1, 1) }, nota: 'Ahora y apunta al primer objeto; el segundo queda sin referencias.' },
+      { vars: [['x', 1], ['y', 1]], objs: { 1: P(1, 1), 2: P(1, 1) }, out: 'true', nota: 'Misma flecha → <code>==</code> es true.' },
+    ],
+  },
+  estatico: {
+    titulo: 'Atributos static: uno por clase',
+    codigo: [
+      'Unidad g = new Unidad("Guía", new Posicion(0, 0));',
+      'Unidad k = new Unidad("Perro", new Posicion(1, 0));',
+      'k = g;',
+      'System.out.println(Unidad.getCreadas());',
+      'int pasos = 3;',
+      'int otros = pasos; otros++;',
+    ],
+    pasos: [
+      { vars: [['g', 1]], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0) }, st: 1, nota: 'El constructor incrementa <code>creadas</code>, que vive en la clase, no en cada objeto.' },
+      { vars: [['g', 1], ['k', 3]], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0), 3: { clase: 'Unidad', campos: [['nombre', '"Perro"'], ['posicion', { ref: 4 }]] }, 4: P(1, 0) }, st: 2, nota: 'Dos objetos, un solo contador compartido.' },
+      { vars: [['g', 1], ['k', 1]], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0), 3: { clase: 'Unidad', campos: [['nombre', '"Perro"'], ['posicion', { ref: 4 }]] }, 4: P(1, 0) }, st: 2, nota: 'El perro y su posición quedan sin referencias…' },
+      { vars: [['g', 1], ['k', 1]], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0), 3: { clase: 'Unidad', campos: [['nombre', '"Perro"'], ['posicion', { ref: 4 }]] }, 4: P(1, 0) }, st: 2, out: '2', nota: '…pero el contador sigue en 2: se crearon dos unidades.' },
+      { vars: [['g', 1], ['k', 1], ['pasos', '3']], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0) }, st: 2, nota: 'Los tipos primitivos (<code>int</code>, <code>double</code>…) guardan el valor directamente, sin flecha.' },
+      { vars: [['g', 1], ['k', 1], ['pasos', '3'], ['otros', '4']], objs: { 1: { clase: 'Unidad', campos: [['nombre', '"Guía"'], ['posicion', { ref: 2 }]] }, 2: P(0, 0) }, st: 2, nota: 'Copiar un primitivo copia el valor: cambiar <code>otros</code> no cambia <code>pasos</code>.' },
+    ],
+  },
+};
+const COL = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6'];
+let esc = 'alias', paso = -1, salida = [];
+const sel = document.getElementById('esc');
+for (const [k, e] of Object.entries(ESC)) sel.add(new Option(e.titulo, k));
+sel.onchange = () => { esc = sel.value; reiniciar(); };
+document.getElementById('bPaso').onclick = () => { if (paso < ESC[esc].pasos.length - 1) { paso++; render(); } };
+document.getElementById('bAtras').onclick = () => { if (paso >= 0) { paso--; render(); } };
+document.getElementById('bReset').onclick = reiniciar;
+function reiniciar() { paso = -1; render(); }
+
+function alcanzables(st) {
+  const vistos = new Set(); const pendientes = st.vars.map(v => v[1]).filter(v => typeof v === 'number');
+  while (pendientes.length) {
+    const id = pendientes.pop(); if (vistos.has(id) || !st.objs[id]) continue; vistos.add(id);
+    for (const [, v] of st.objs[id].campos) if (v && v.ref) pendientes.push(v.ref);
+  }
+  return vistos;
+}
+function render() {
+  const e = ESC[esc];
+  document.getElementById('codigo').innerHTML = e.codigo.map((l, i) =>
+    `<div class="linea ${i === paso ? 'activa' : i < paso ? 'hecha' : ''}">${String(i + 1).padStart(2)}  ${l.replace(/</g, '&lt;')}</div>`).join('');
+  document.getElementById('cont').textContent = `línea ${Math.max(paso + 1, 0)} de ${e.codigo.length}`;
+  const outs = e.pasos.slice(0, paso + 1).filter(p => p.out).map(p => p.out);
+  document.getElementById('salida').textContent = outs.join('\n');
+  const st = paso >= 0 ? e.pasos[paso] : { vars: [], objs: {} };
+  document.getElementById('nota').innerHTML = st.nota || 'Haz clic en <b>Siguiente línea</b>.';
+  const vivos = alcanzables(st);
+  document.getElementById('pila').innerHTML = st.vars.map(([n, v]) => {
+    const txt = v === null ? 'null' : typeof v === 'number' ? `→ #${v}` : v;
+    const color = typeof v === 'number' ? COL[(v - 1) % COL.length] : 'var(--texto)';
+    return `<div class="var"><span class="n">${n}</span><span class="v" data-ref="${typeof v === 'number' ? v : ''}" style="color:${color}">${txt}</span></div>`;
+  }).join('');
+  let heap = Object.entries(st.objs).map(([id, o]) => `
+    <div class="obj ${vivos.has(+id) ? '' : 'basura'}" data-id="${id}" style="border-color:${COL[(id - 1) % COL.length]}">
+      <div class="t">#${id} · ${o.clase}</div>
+      ${o.campos.map(([k, v]) => `<div class="campo"><span>${k}</span><span ${v && v.ref ? `data-ref="${v.ref}" style="color:${COL[(v.ref - 1) % COL.length]}"` : ''}>${v && v.ref ? '→ #' + v.ref : v}</span></div>`).join('')}
+    </div>`).join('');
+  if (st.st) heap += `<div class="estatico">Área de clase · <b>Unidad.creadas = ${st.st}</b></div>`;
+  document.getElementById('heap').innerHTML = heap;
+  requestAnimationFrame(flechas);
+}
+function flechas() {
+  const svg = document.getElementById('flechas'); const base = document.getElementById('mem').getBoundingClientRect();
+  [...svg.querySelectorAll('path.f')].forEach(p => p.remove());
+  document.querySelectorAll('#mem [data-ref]').forEach(el => {
+    const ref = el.dataset.ref; if (!ref) return;
+    const dest = document.querySelector(`#heap .obj[data-id="${ref}"]`); if (!dest) return;
+    const a = el.getBoundingClientRect(), b = dest.getBoundingClientRect();
+    const x1 = a.right - base.left, y1 = a.top + a.height / 2 - base.top;
+    const enHeap = el.closest('#heap');
+    const x2 = enHeap ? b.right - base.left : b.left - base.left, y2 = b.top + 14 - base.top;
+    const d = enHeap ? `M${x1},${y1} C${x1 + 45},${y1} ${x2 + 45},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1 + 35},${y1} ${x2 - 35},${y2} ${x2},${y2}`;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d); p.setAttribute('class', 'f'); p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', COL[(ref - 1) % COL.length]); p.setAttribute('stroke-width', '2'); p.setAttribute('marker-end', 'url(#pt)');
+    svg.appendChild(p);
+  });
+}
+window.addEventListener('resize', flechas);
+render();
+</script>
+</body>
+</html>

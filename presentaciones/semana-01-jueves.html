@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 · jueves 7 de enero · Clases, objetos y referencias</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 1</h1><h2>Revisión de OOP y GitHub Flow</h2><p class="sesion">Sesión 2 · jueves 7 de enero de 2027</p><p class="tema">Clases, objetos y referencias</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Entorno y GitHub Flow</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">En GitHub Flow, ¿cuál es la única regla sobre <code>main</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Lo que está en <code>main</code> siempre funciona y se puede entregar</li><li class="">Solo el profesor puede hacer commits en <code>main</code></li><li class=""><code>main</code> se actualiza una vez por semana</li><li class=""><code>main</code> se usa solo para las versiones numeradas</li></ol><p class="fragment porque">Todo cambio entra a <code>main</code> por una rama corta y un Merge Request revisado, así <code>main</code> siempre está listo para entregar (y para la corrección automática).</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Java 21 y Java 25: versiones LTS</h2><p>Java publica una versión cada seis meses y una <strong>LTS</strong> (soporte largo) cada dos años: <strong>Java 21</strong> (septiembre 2023) y <strong>Java 25</strong> (septiembre 2025). El curso usa Java 21; todo lo que aprendas funciona igual en 25.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2><code>record</code>: objetos de datos en una línea</h2><p>Desde Java 16, <code>record Posicion(int fila, int col) {}</code> crea una clase inmutable con constructor, <code>equals</code>, <code>hashCode</code> y <code>toString</code>. Es ideal para valores como coordenadas o dinero.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Clases y objetos</h1>
+<p>Una <strong>clase</strong> es un molde: define qué datos (<strong>atributos</strong>) y qué comportamiento (<strong>métodos</strong>) tendrán sus objetos. Un <strong>objeto</strong> es una instancia concreta creada con <code>new</code>.</p>
+<pre><code data-trim class="language-java">Estudiante ana = new Estudiante(&quot;Ana&quot;, 2007);
+ana.inscribir(&quot;Programación 2&quot;);
+</code></pre>
+<ul>
+<li><code>ana</code> es una <strong>referencia</strong>: guarda <em>dónde</em> está el objeto, no el objeto en sí.</li>
+<li>Dos variables pueden apuntar al <strong>mismo</strong> objeto: si una lo modifica, la otra lo ve.</li>
+</ul>
+<pre><code data-trim class="language-java">Estudiante otra = ana;      // misma referencia
+otra.inscribir(&quot;Cálculo&quot;);  // ana también tiene &quot;Cálculo&quot;
+</code></pre>
+<p>Abre <code>ejemplos/Estudiante.java</code> y <code>ejemplos/DemoClases.java</code>. Ejecuta la demo y compara la salida con el código.</p></section><section data-bloque="Teoría · 30 min" class="" ><h3>Pruébalo</h3>
+<ol>
+<li>En <code>DemoClases</code>, crea un tercer estudiante y muéstralo con <code>System.out.println</code>.</li>
+<li>Vuelve a ejecutar con <code>bash ejecutar.sh DemoClases</code>.</li>
+</ol></section></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Estado y mutabilidad</h1>
+<p>El <strong>estado</strong> de un objeto es el valor de sus atributos en un momento dado.</p>
+<table>
+<thead>
+<tr>
+<th>Mutable</th>
+<th>Inmutable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sus métodos cambian el estado (<code>cuenta.depositar(10)</code>)</td>
+<td>Una vez creado no cambia; las "modificaciones" devuelven un objeto <strong>nuevo</strong></td>
+</tr>
+<tr>
+<td>Ej.: <code>StringBuilder</code>, <code>ArrayList</code></td>
+<td>Ej.: <code>String</code>, <code>Integer</code>, <code>LocalDate</code></td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 30 min" class="denso" ><h3>Receta de una clase inmutable</h3>
+<ol>
+<li>Atributos <code>private final</code>.</li>
+<li>Sin <em>setters</em>.</li>
+<li>Métodos que "cambian" devuelven una instancia nueva.</li>
+<li>La clase es <code>final</code> (nadie puede heredar y romper la regla).</li>
+<li>Si guarda objetos mutables (listas), hace <strong>copias defensivas</strong>.</li>
+</ol>
+<pre><code data-trim class="language-java">public final class Dinero {
+    private final long centavos;
+    public Dinero sumar(Dinero otro) { return new Dinero(centavos + otro.centavos); }
+}
+</code></pre>
+<p><strong>¿Por qué importa?</strong> Los objetos inmutables se pueden compartir sin miedo, son seguros entre hilos y sirven como claves de un <code>HashMap</code> (Semana 6).</p></section><section data-bloque="Teoría · 30 min" class="" ><h3>Error clásico</h3>
+<pre><code data-trim class="language-java">String s = &quot;hola&quot;;
+s.toUpperCase();          // ¡no cambia s!
+s = s.toUpperCase();      // correcto: guarda el nuevo String
+</code></pre></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Métodos, constructores y <code>static</code></h1>
+<h2>Constructores</h2>
+<ul>
+<li>Mismo nombre que la clase, sin tipo de retorno.</li>
+<li>Se pueden <strong>sobrecargar</strong> y encadenar con <code>this(...)</code>.</li>
+<li>Validan los datos: un objeto nunca debería existir en estado inválido.</li>
+</ul>
+<pre><code data-trim class="language-java">public Rectangulo(double ancho, double alto) {
+    if (ancho &lt;= 0 || alto &lt;= 0) throw new IllegalArgumentException(&quot;Medidas positivas&quot;);
+    this.ancho = ancho;
+    this.alto = alto;
+}
+public Rectangulo(double lado) { this(lado, lado); }   // cuadrado
+</code></pre></section><section data-bloque="Teoría · 30 min" class="denso" ><h2><code>this</code></h2>
+<p>Referencia al objeto actual. Se usa para distinguir el atributo del parámetro (<code>this.ancho = ancho</code>) y para encadenar constructores.</p>
+<h2><code>static</code></h2>
+<p>Pertenece a la <strong>clase</strong>, no a cada objeto. Útil para contadores compartidos, constantes (<code>static final</code>) y métodos utilitarios (<code>Math.max</code>).</p>
+<h2><code>toString</code> y <code>equals</code></h2>
+<ul>
+<li><code>toString()</code> define cómo se imprime el objeto.</li>
+<li><code>equals(Object o)</code> define cuándo dos objetos son <strong>iguales en valor</strong>. <code>==</code> compara <strong>referencias</strong>.</li>
+</ul>
+<pre><code data-trim class="language-java">new String(&quot;a&quot;) == new String(&quot;a&quot;);       // false
+new String(&quot;a&quot;).equals(new String(&quot;a&quot;));  // true
+</code></pre>
+<p>En la Semana 5 veremos por qué <code>equals</code> siempre va acompañado de <code>hashCode</code>.</p></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Objetos y referencias</h3><iframe class="simframe" data-src="../simuladores/objetos-referencias.html" title="Objetos y referencias"></iframe><p class="enlace"><a href="../simuladores/objetos-referencias.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Pila, heap, alias, == vs equals y static.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué imprime <code>String s = "java"; s.toUpperCase(); System.out.println(s);</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">java</li><li class="">JAVA</li><li class="">null</li><li class="">No compila</li></ol><p class="fragment porque"><code>String</code> es inmutable: <code>toUpperCase()</code> devuelve un String nuevo que aquí se descarta.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Dos variables <code>a</code> y <code>b</code> apuntan al mismo <code>ArrayList</code>. Si hacemos <code>b.add(5)</code>, ¿qué pasa con <code>a</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">También contiene el 5</li><li class="">No cambia</li><li class="">Se vuelve null</li><li class="">Lanza excepción</li></ol><p class="fragment porque">Ambas son referencias al mismo objeto mutable.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son características de una clase inmutable? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Atributos private final</li><li class="fragment highlight-green correcta">Sin setters</li><li class="fragment highlight-green correcta">Métodos que devuelven objetos nuevos</li><li class="">Atributos public para leerlos rápido</li></ol><p class="fragment porque">Un atributo público permite modificar o, si es mutable, alterar su contenido desde fuera.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: las primeras clases</h2><p class="tenue">Modelar con clases y objetos el dominio del proyecto de ejemplo.</p><ol><li class="fragment">Crear <code>record Posicion(int fila, int col)</code> y mostrar que <code>equals</code> ya funciona.</li><li class="fragment">Crear la clase <code>Unidad</code> con <code>nombre</code> y <code>posicion</code> privados, constructor y <code>toString</code>.</li><li class="fragment">Agregar <code>moverA(Posicion destino)</code> y explicar el estado mutable.</li><li class="fragment">Crear dos variables que apunten al mismo objeto y mover una: ¿qué pasa con la otra?</li><li class="fragment">Agregar un contador <code>static</code> de unidades creadas.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: las primeras clases</h3><pre><code data-trim data-noescape class="language-java">public record Posicion(int fila, int col) {}
+
+public class Unidad {
+    private static int creadas = 0;
+    private final String nombre;
+    private Posicion posicion;
+
+    public Unidad(String nombre, Posicion inicio) {
+        this.nombre = nombre;
+        this.posicion = inicio;
+        creadas++;
+    }
+
+    public void moverA(Posicion destino) { posicion = destino; }
+    public Posicion getPosicion() { return posicion; }
+    public static int getCreadas() { return creadas; }
+
+    @Override public String toString() { return nombre + &quot;@&quot; + posicion; }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Ejercicios con pruebas automáticas</h2><ol><li><code>CuentaBancaria</code>: depósito, retiro con validación y saldo que nunca queda negativo.</li><li><code>Fraccion</code>: simplificar en el constructor, sumar y multiplicar devolviendo <strong>nuevas</strong> fracciones.</li><li>Ejecuta las pruebas hasta ver todo en verde.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/CuentaBancaria.java</code></li><li><code>ejercicios/Fraccion.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Las tropas en papel</h2><ol><li>Haz una tabla con los 5 tipos de tropa: nombre, símbolo, número y qué los diferencia.</li><li>Dibuja un tablero 6×6 con 5 tropas desordenadas y cómo quedarían ordenadas.</li><li>Sube la foto o el dibujo a <code>docs/</code> en una rama y llévala a <code>main</code> con su Merge Request.</li></ol><p class="kiss"><b>KISS:</b> No escribas Java todavía: un problema bien entendido es la mitad de la solución.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.1: cálculos con objetos y una jerarquía con clase abstracta</td></tr><tr><td>Hito del Capstone</td><td>Repositorio listo y problema entendido</td></tr><tr><td>Entregable</td><td>Repositorio de Classroom 50 con doble push, README con la descripción del problema y un dibujo del tablero en <code>docs/</code>.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Clases, objetos y referencias</b>?</p><p class="tenue">Próxima sesión: martes 12 de enero — UML y herencia</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S7 · jueves 18 de febrero · Code smells, formato y comentarios</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 7</h1><h2>Código limpio (avance del Capstone)</h2><p class="sesion">Sesión 2 · jueves 18 de febrero de 2027</p><p class="tema">Code smells, formato y comentarios</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Nombres y funciones</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">¿Cuál es el mejor nombre para un booleano que indica si hay stock?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">tieneStock</li><li class="">stock</li><li class="">flag</li><li class="">s</li></ol><p class="fragment porque">Los booleanos se leen como preguntas.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Herramientas que revisan por ti</h2><p>En la industria, analizadores como <strong>Checkstyle</strong>, <strong>PMD</strong> o <strong>SonarQube</strong> y las inspecciones de IntelliJ marcan smells en cada Merge Request. <em>Refactoring</em> de Martin Fowler (1999; 2.ª ed. 2018) es el catálogo clásico de transformaciones seguras.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1><em>Code smells</em> y refactorizaciones</h1>
+<table>
+<thead>
+<tr>
+<th>Olor</th>
+<th>Señal</th>
+<th>Refactorización</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Método largo</strong></td>
+<td>Scroll para leerlo</td>
+<td><em>Extraer método</em></td>
+</tr>
+<tr>
+<td><strong>Número mágico</strong></td>
+<td><code>* 0.13</code>, <code>if (x == 6)</code></td>
+<td><em>Reemplazar por constante</em></td>
+</tr>
+<tr>
+<td><strong>Código duplicado</strong></td>
+<td>Copiar/pegar con cambios mínimos</td>
+<td><em>Extraer método/clase</em> (DRY)</td>
+</tr>
+<tr>
+<td><strong>Comentario que explica qué</strong></td>
+<td><code>// suma los precios</code> sobre código confuso</td>
+<td><em>Renombrar/extraer</em>, deja comentarios para el <strong>por qué</strong></td>
+</tr>
+<tr>
+<td><strong>Clase dios</strong></td>
+<td>Hace de todo, cientos de líneas</td>
+<td><em>Extraer clase</em> (SRP, Semana 8)</td>
+</tr>
+<tr>
+<td><strong>Lista larga de parámetros</strong></td>
+<td><code>crear(a, b, c, d, e, f)</code></td>
+<td><em>Introducir objeto parámetro</em></td>
+</tr>
+<tr>
+<td><strong>Switch por tipo</strong></td>
+<td><code>switch (tipo)</code> repetido</td>
+<td><em>Reemplazar condicional con polimorfismo</em></td>
+</tr>
+<tr>
+<td><strong>Código muerto</strong></td>
+<td>Métodos o variables que nadie usa</td>
+<td>Bórralo (Git lo recuerda)</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 30 min" class="" ><h3>Principios</h3>
+<ul>
+<li><strong>DRY</strong> (<em>Don't Repeat Yourself</em>): cada conocimiento en un solo lugar.</li>
+<li><strong>KISS</strong> (<em>Keep It Simple</em>): la solución más simple que funcione.</li>
+<li><strong>YAGNI</strong> (<em>You Aren't Gonna Need It</em>): no programes para requisitos imaginarios.</li>
+<li><strong>Regla del Boy Scout</strong>: deja el código un poco más limpio de lo que lo encontraste.</li>
+</ul></section><section data-bloque="Teoría · 30 min" class="" ><h3>Refactorizar con red de seguridad</h3>
+<ol>
+<li>Asegúrate de tener <strong>pruebas que pasen</strong>.</li>
+<li>Haz <strong>un cambio pequeño</strong>.</li>
+<li>Ejecuta las pruebas. Si fallan, deshaz.</li>
+<li><em>Commit</em>. Repite.</li>
+</ol></section></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Formato y comentarios</h1>
+<h3>Formato</h3>
+<ul>
+<li>Un estilo consistente en todo el proyecto (sangría de 4 espacios, llaves en la misma línea).</li>
+<li>Conceptos relacionados, cerca; separa bloques con una línea en blanco.</li>
+<li>Orden en la clase: constantes → atributos → constructores → métodos públicos → privados.</li>
+<li>Líneas ≤ 120 caracteres.</li>
+</ul></section><section data-bloque="Teoría · 30 min" class="" ><h3>Comentarios buenos</h3>
+<ul>
+<li><strong>Por qué</strong> se hizo algo no obvio: <code>// Se usa inserción porque los datos llegan casi ordenados</code>.</li>
+<li>Javadoc de la API pública.</li>
+<li>Advertencias: <code>// No es thread-safe</code>.</li>
+</ul>
+<h3>Comentarios malos</h3>
+<ul>
+<li>Redundantes: <code>i++; // incrementa i</code>.</li>
+<li>Código comentado "por si acaso": bórralo, Git lo guarda.</li>
+<li>Desactualizados: mienten.</li>
+<li>Separadores y firmas: <code>// ===== Hecho por Juan =====</code>.</li>
+</ul></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Caza de code smells</h3><iframe class="simframe" data-src="../simuladores/code-smells.html" title="Caza de code smells"></iframe><p class="enlace"><a href="../simuladores/code-smells.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Encuentra los olores y mira la versión limpia.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué comentarios valen la pena? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Los que explican por qué se tomó una decisión</li><li class="fragment highlight-green correcta">Javadoc de la API pública</li><li class="">Código viejo comentado por si acaso</li><li class=""><code>i++; // incrementa i</code></li></ol><p class="fragment porque">El código comentado y los redundantes son ruido.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué necesitas <strong>antes</strong> de refactorizar?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Pruebas que pasen</li><li class="">Reescribir todo</li><li class="">Borrar los comentarios</li><li class="">Cambiar de IDE</li></ol><p class="fragment porque">Refactorizar es cambiar la estructura sin cambiar el comportamiento; las pruebas lo garantizan.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">YAGNI significa…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">No implementes lo que aún no necesitas</li><li class="">Repite el código si es más rápido</li><li class="">Usa siempre patrones</li><li class="">Escribe más comentarios</li></ol><p class="fragment porque">You Aren't Gonna Need It.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Revisión de código en vivo</h2><p class="tenue">Practicar una revisión como la de un Merge Request real.</p><ol><li class="fragment">El FP comparte un MR de Rescate con 5 smells (método largo, número mágico, comentario obvio, código duplicado, nombre engañoso).</li><li class="fragment">En parejas, comentan las líneas como en GitLab.</li><li class="fragment">Se corrigen en una rama <code>refactor/limpieza</code> y se integra.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Revisión de código en vivo</h3><pre><code data-trim data-noescape class="language-java">// Antes
+if (u.t == 3 &amp;&amp; d &lt; 5) { /* si es perro y está cerca */ ... }
+
+// Después
+private static final int DISTANCIA_CERCANA = 5;
+if (unidad instanceof Perro &amp;&amp; distancia &lt; DISTANCIA_CERCANA) { ... }</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Caza de smells en tu propio código</h2><ol><li>Busca 3 smells en tus ejercicios de semanas anteriores y corrígelos en una rama.</li><li>Abre el Merge Request con una lista de los cambios.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Avance de la Semana 7: entrega</h2><ol><li>3 algoritmos, <code>o</code> y <code>f</code> funcionando, integrados en <code>main</code> con Merge Request.</li><li>Pasa una revisión de código limpio sobre tu Capstone antes de integrar.</li></ol><p class="kiss"><b>KISS:</b> Cada algoritmo en su clase y un <code>main</code> corto que delega. Limpio no es complicado.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.7: avance del Capstone y refactorización de código sucio</td></tr><tr><td>Hito del Capstone</td><td>Avance de la Semana 7</td></tr><tr><td>Entregable</td><td>3 clases que implementan <code>SortAlgorithm</code>, <code>o</code> y <code>f</code> funcionando, integrado en <code>main</code>.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Code smells, formato y comentarios</b>?</p><p class="tenue">Próxima sesión: martes 23 de febrero — S, O y L</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

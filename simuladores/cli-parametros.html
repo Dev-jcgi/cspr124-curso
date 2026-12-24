@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Parámetros de línea de comandos (Rescate)</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #cmd { width: 100%; font-family: var(--mono); }
+  .pre { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  #grid { display: inline-grid; gap: 2px; background: #0b1222; padding: 6px; border-radius: 8px; }
+  #grid span { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #1e293b; font-family: var(--mono); font-size: .8rem; }
+  #grid span.u { background: #0c4a6e; color: #e0f2fe; font-weight: 700; }
+  #grid span.e2 { background: #334155; } #grid span.e3 { background: #075985; } #grid span.e4 { background: #92400e; } #grid span.e5 { background: #7f1d1d; }
+  #grid span.marca { outline: 3px solid var(--ok); }
+  #orden div { cursor: pointer; padding: 3px 6px; border-radius: 6px; font-family: var(--mono); font-size: .84rem; }
+  #orden div:hover, #orden div.on { background: #164e63; }
+  #salida { max-height: 340px; }
+</style>
+</head>
+<body>
+<h1>Línea de comandos: validar y ejecutar</h1>
+<p class="sub">Proyecto de ejemplo <b>Rescate en la Cordillera</b> (no es el Capstone). Escribe los argumentos <code>clave=valor</code>: el simulador los valida igual que el programa Java y, con la misma semilla, genera exactamente la misma salida.</p>
+<div class="panel">
+  <div class="controles" style="flex-wrap:nowrap"><span class="mono tenue" style="white-space:nowrap">java -cp out rescate.Rescate</span><input id="cmd" type="text" value="alg=insercion unidades=G2,P1,K1,D1 emergencias=6 semilla=7"><button id="run" class="prim">Ejecutar</button></div>
+  <div class="pre" id="pre"></div>
+</div>
+<div class="fila" style="margin-top:12px">
+  <div class="col panel">
+    <h2>Validación</h2><table id="val"></table>
+    <div id="estado" style="margin-top:8px"></div>
+  </div>
+  <div class="col panel">
+    <h2>Mapa</h2><div id="grid"></div>
+    <div class="tenue" style="font-size:.8rem;margin-top:6px">Letras = unidades en el refugio · <code>#</code> avalancha · <code>*</code> hipotermia · <code>v</code> caída · <code>?</code> perdido</div>
+  </div>
+  <div class="col panel">
+    <h2>Orden de atención <span class="tenue">(clic para ver en el mapa)</span></h2><div id="orden"></div>
+  </div>
+</div>
+<div class="panel" style="margin-top:12px"><h2>Salida exacta del programa</h2><pre id="salida"></pre></div>
+<script src="rescate.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PRESETS = [
+  ['Válido', 'alg=insercion unidades=G2,P1,K1,D1 emergencias=6 semilla=7'],
+  ['Valores por defecto', 'alg=burbuja unidades=K2,D1'],
+  ['Orden distinto', 'semilla=7 emergencias=6 unidades=G2,P1,K1,D1 alg=seleccion'],
+  ['Algoritmo inválido', 'alg=rapido unidades=G2'],
+  ['Mapa fuera de rango', 'alg=burbuja mapa=30 unidades=G2'],
+  ['Unidades mal escritas', 'alg=burbuja unidades=G2,X1'],
+  ['No caben', 'alg=burbuja mapa=5 unidades=G4,K3'],
+  ['Desconocido y repetido', 'alg=burbuja unidades=G1 velocidad=3 alg=insercion suelto'],
+  ['Sin nada', ''],
+];
+PRESETS.forEach(([t, c]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { $('cmd').value = c; correr(); }; $('pre').appendChild(b); });
+$('run').onclick = correr; $('cmd').onkeydown = e => { if (e.key === 'Enter') correr(); };
+let ultimo = null;
+function correr() {
+  const args = $('cmd').value.trim() ? $('cmd').value.trim().split(/\s+/) : [];
+  const { errores, cfg } = Rescate.leer(args);
+  // tabla de validación por clave
+  const filas = ['alg', 'mapa', 'unidades', 'emergencias', 'semilla'].map(k => {
+    const arg = args.find(a => a.startsWith(k + '='));
+    const err = errores.filter(e => e.startsWith(k + ':'));
+    const def = { mapa: '8', emergencias: '5', semilla: '42' }[k];
+    const valor = arg ? arg.slice(k.length + 1) : (def ? `${def} (por defecto)` : '—');
+    return `<tr><td><code>${k}</code></td><td class="mono">${valor}</td><td>${err.length ? `<span class="mal">✘</span>` : `<span class="ok">✔</span>`}</td></tr>`;
+  });
+  const otros = errores.filter(e => !/^(alg|mapa|unidades|emergencias|semilla):/.test(e));
+  $('val').innerHTML = '<tr><th>clave</th><th>valor</th><th></th></tr>' + filas.join('') + otros.map(e => `<tr><td colspan="3" class="mal">${e}</td></tr>`).join('');
+  if (!cfg) {
+    $('estado').innerHTML = `<p class="mal">El programa muestra todos los errores y termina con código 1 (sin excepción sin capturar).</p>`;
+    $('salida').textContent = Rescate.errores(errores); $('grid').innerHTML = ''; $('orden').innerHTML = ''; ultimo = null; return;
+  }
+  const r = Rescate.ejecutar(cfg); ultimo = { cfg, r };
+  $('estado').innerHTML = `<p class="ok">Todo válido. ${r.comparaciones} comparaciones y ${r.intercambios} intercambios con <b>${cfg.alg}</b>.</p>`;
+  $('salida').textContent = Rescate.texto(cfg, r, '—').replace('Tiempo: — µs', 'Tiempo: (lo mide Java) µs');
+  $('orden').innerHTML = r.asignaciones.map((a, i) => `<div data-i="${i}">${String(i + 1).padStart(2)}. ${a.e.id} ${a.e.tipo}(${a.e.g}) → ${a.u ? `${a.u.nombre}, ${a.t} t.` : '<span class="aviso">espera</span>'}</div>`).join('');
+  $('orden').querySelectorAll('div').forEach(d => d.onclick = () => { $('orden').querySelectorAll('div').forEach(x => x.classList.toggle('on', x === d)); dibujar(+d.dataset.i); });
+  dibujar(-1);
+}
+function dibujar(sel) {
+  const { cfg, r } = ultimo; const n = cfg.mapa; const g = $('grid');
+  g.style.gridTemplateColumns = `repeat(${n}, 26px)`;
+  const celdas = Array.from({ length: n * n }, () => ({ t: '', c: '' }));
+  r.unidades.forEach(u => celdas[u.f * n + u.c] = { t: u.letra, c: 'u', title: `${u.nombre} ${u.tipo} (velocidad ${u.vel})` });
+  r.generadas.forEach(e => celdas[e.f * n + e.c] = { t: e.sim, c: 'e' + e.g, title: `${e.id} ${e.tipo} (${e.g})` });
+  const a = sel >= 0 ? r.asignaciones[sel] : null;
+  if (a) { celdas[a.e.f * n + a.e.c].c += ' marca'; if (a.u) celdas[a.u.f * n + a.u.c].c += ' marca'; }
+  g.innerHTML = celdas.map(x => `<span class="${x.c}" title="${x.title || ''}">${x.t}</span>`).join('');
+}
+correr();
+</script>
+</body>
+</html>

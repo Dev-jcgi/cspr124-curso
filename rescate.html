@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescate en la Cordillera · CSPR-124</title>
+<meta name="claude:search" content="Sitio del curso Programación 2 (CSPR-124): guía de GitHub Flow, avance del Capstone que se desbloquea por semana, simuladores interactivos y presentaciones reveal.js. Deslizador vertical a pantalla completa, tema oscuro.">
+<link rel="stylesheet" href="sitio/sitio.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">CSPR<span>-124</span></a><nav><a href="index.html" class="">Inicio</a><a href="github-flow.html" class="">GitHub Flow</a><a href="capstone.html" class="">Capstone</a><a href="simuladores.html" class="">Simuladores</a><a href="index.html#presentaciones" class="">Presentaciones</a><a href="index.html#recursos" class="">Recursos</a></nav><span class="fp" title="Ves todas las semanas desbloqueadas. Usa ?fp=0 o #fp-no para salir.">Modo practitioner</span></header>
+<main class="doc"><span class="etiqueta">Proyecto de ejemplo</span><h1>Rescate en la Cordillera</h1>
+<p>Proyecto de <strong>ejemplo</strong> de Programación 2 (CSPR-124). Simula unidades de rescate que salen de un refugio para atender emergencias en la montaña.</p>
+<blockquote>
+<p>Es un proyecto <em>parecido</em> al Capstone para que veas cómo encajan los conceptos del curso. <strong>No es una plantilla del Capstone</strong>: los parámetros, la salida y la lógica son otros. Úsalo para preguntarte “¿cómo resolvió esto?”, no para copiar.</p>
+</blockquote>
+<h2>Cómo ejecutarlo</h2>
+<pre><code data-trim class="language-bash">./probar.sh                       # compila con javac y muestra dos ejemplos
+mvn test                          # 27 pruebas JUnit 5
+java -cp out rescate.Rescate alg=insercion unidades=G2,P1,K1,D1 emergencias=6 semilla=7
+</code></pre>
+<h2>Parámetros (<code>clave=valor</code>, en cualquier orden)</h2>
+<table>
+<thead>
+<tr>
+<th>Clave</th>
+<th>Obligatorio</th>
+<th>Valores</th>
+<th>Por defecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alg</code></td>
+<td>sí</td>
+<td><code>burbuja</code>, <code>insercion</code>, <code>seleccion</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>unidades</code></td>
+<td>sí</td>
+<td>fichas <code>&lt;letra&gt;&lt;cantidad&gt;</code> separadas por comas: G (Guía), P (Paramédico), K (Perro), D (Dron), B (Brigadista); cantidad 1–9, letras sin repetir, total ≤ tamaño del mapa</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mapa</code></td>
+<td>no</td>
+<td>entero 4–20</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>emergencias</code></td>
+<td>no</td>
+<td>entero entre 1 y (mapa−1)·mapa</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>semilla</code></td>
+<td>no</td>
+<td>entero (<code>long</code>); la misma semilla genera el mismo escenario</td>
+<td>42</td>
+</tr>
+</tbody>
+</table>
+<p>Si hay errores, el programa los muestra <strong>todos</strong> juntos y termina con código 1 (nunca con una excepción sin capturar).</p>
+<h2>Qué hace</h2>
+<ol>
+<li>Coloca las unidades en el refugio (fila inferior).</li>
+<li>Genera emergencias al azar con <code>java.util.Random(semilla)</code>.</li>
+<li>Las ordena por gravedad (desempate: fila y columna) con <strong>tu</strong> algoritmo, contando comparaciones e intercambios y midiendo el tiempo.</li>
+<li>Asigna a cada emergencia la unidad libre que llega en menos turnos (<code>distancia / velocidad</code>, redondeando hacia arriba). Si no quedan unidades, la emergencia queda <strong>en espera</strong>.</li>
+</ol>
+<h2>Diseño</h2>
+<figure class="archify estatico"><a href="diagramas/rescate-modelo.png" target="_blank"><img class="diagimg" src="diagramas/rescate-modelo.png" loading="lazy" alt="Rescate en la Cordillera: modelo"></a><div class="notas"><div class="nota"><b>turnosHasta</b><ul><li>Distancia Manhattan dividida por velocidad(), redondeando hacia arriba</li><li>Polimorfismo: cada subclase aporta su velocidad</li></ul></div></div><figcaption><a href="diagramas/rescate-modelo.png" target="_blank">Ver «Rescate en la Cordillera: modelo» en grande ↗</a></figcaption></figure><figure class="archify estatico"><a href="diagramas/rescate-orden.png" target="_blank"><img class="diagimg" src="diagramas/rescate-orden.png" loading="lazy" alt="Rescate en la Cordillera: ordenamiento"></a><div class="notas"><div class="nota"><b>Tres patrones en una vista</b><ul><li>Strategy: Operacion solo conoce Ordenador&lt;T&gt;</li><li>Template Method: OrdenBase cuenta comparaciones e intercambios</li><li>Factory: un algoritmo nuevo es solo una clase nueva</li></ul></div></div><figcaption><a href="diagramas/rescate-orden.png" target="_blank">Ver «Rescate en la Cordillera: ordenamiento» en grande ↗</a></figcaption></figure><figure class="archify estatico"><a href="diagramas/rescate-app.png" target="_blank"><img class="diagimg" src="diagramas/rescate-app.png" loading="lazy" alt="Rescate en la Cordillera: aplicación"></a><div class="notas"><div class="nota"><b>Una responsabilidad por clase</b><ul><li>Parametros valida, Operacion calcula, Reporte da formato</li><li>Con errores: Reporte.errores y salida con código 1</li><li>Operacion pide el algoritmo a FabricaOrdenadores</li></ul></div></div><figcaption><a href="diagramas/rescate-app.png" target="_blank">Ver «Rescate en la Cordillera: aplicación» en grande ↗</a></figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Concepto del curso</th>
+<th>Dónde verlo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clases, objetos, <code>record</code> (S1)</td>
+<td><code>Posicion</code>, <code>Emergencia</code>, <code>Configuracion</code></td>
+</tr>
+<tr>
+<td>Herencia y polimorfismo (S2)</td>
+<td><code>Unidad</code> y sus 5 subclases; <code>turnosHasta</code> usa <code>velocidad()</code></td>
+</tr>
+<tr>
+<td>Excepciones propias (S2)</td>
+<td><code>ParametroInvalidoException</code> con la lista de errores</td>
+</tr>
+<tr>
+<td>Abstractas, interfaces, <code>enum</code>, paquetes (S3)</td>
+<td><code>Unidad</code>, <code>Ordenador</code>, <code>TipoEmergencia</code>, <code>rescate.modelo/orden/app/error</code></td>
+</tr>
+<tr>
+<td>Genéricos, <code>Comparator</code>, ordenamiento (S4)</td>
+<td><code>Ordenador&lt;T&gt;</code>, <code>Operacion.POR_GRAVEDAD</code>, los tres algoritmos</td>
+</tr>
+<tr>
+<td><code>Set</code>, <code>equals</code>/<code>hashCode</code> (S5)</td>
+<td><code>Posicion</code> (record) y la validación de letras repetidas</td>
+</tr>
+<tr>
+<td><code>Map</code> y streams (S6)</td>
+<td><code>Parametros.separar</code> (LinkedHashMap), <code>totalUnidades()</code></td>
+</tr>
+<tr>
+<td>Código limpio (S7)</td>
+<td>métodos cortos, nombres, constantes; <code>Reporte</code> solo da formato</td>
+</tr>
+<tr>
+<td>SOLID (S8)</td>
+<td>SRP (<code>Parametros</code>/<code>Operacion</code>/<code>Reporte</code>), OCP (nuevo algoritmo = nueva clase)</td>
+</tr>
+<tr>
+<td>Patrones (S9)</td>
+<td>Strategy (<code>Ordenador</code>), Factory (<code>FabricaOrdenadores</code>, <code>FabricaUnidades</code>), Template Method (<code>OrdenBase</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Decisiones KISS</h2>
+<ul>
+<li>Sin librerías: solo el JDK y JUnit para las pruebas.</li>
+<li>Distancia Manhattan para todas las unidades (también el dron).</li>
+<li>Una unidad atiende una sola emergencia; no hay turnos simulados.</li>
+<li>La medición de tiempo usa <code>System.nanoTime()</code> y se muestra en microsegundos.</li>
+</ul><a class="boton" href="descargas/rescate-cordillera.zip">Descargar el proyecto (.zip)</a><h2 style="margin-top:30px">Código</h2><div class="codigo-arbol"><ul><li><a href="#" data-f="f0" class="on">pom.xml</a></li><li><a href="#" data-f="f1" class="">probar.sh</a></li><li><a href="#" data-f="f2" class="">rescate/Rescate.java</a></li><li><a href="#" data-f="f3" class="">rescate/app/Configuracion.java</a></li><li><a href="#" data-f="f4" class="">rescate/app/FabricaUnidades.java</a></li><li><a href="#" data-f="f5" class="">rescate/app/Operacion.java</a></li><li><a href="#" data-f="f6" class="">rescate/app/Parametros.java</a></li><li><a href="#" data-f="f7" class="">rescate/app/Reporte.java</a></li><li><a href="#" data-f="f8" class="">rescate/error/ParametroInvalidoException.java</a></li><li><a href="#" data-f="f9" class="">rescate/modelo/Brigadista.java</a></li><li><a href="#" data-f="f10" class="">rescate/modelo/Dron.java</a></li><li><a href="#" data-f="f11" class="">rescate/modelo/Emergencia.java</a></li><li><a href="#" data-f="f12" class="">rescate/modelo/Guia.java</a></li><li><a href="#" data-f="f13" class="">rescate/modelo/Paramedico.java</a></li><li><a href="#" data-f="f14" class="">rescate/modelo/Perro.java</a></li><li><a href="#" data-f="f15" class="">rescate/modelo/Posicion.java</a></li><li><a href="#" data-f="f16" class="">rescate/modelo/TipoEmergencia.java</a></li><li><a href="#" data-f="f17" class="">rescate/modelo/Unidad.java</a></li><li><a href="#" data-f="f18" class="">rescate/orden/FabricaOrdenadores.java</a></li><li><a href="#" data-f="f19" class="">rescate/orden/OrdenBase.java</a></li><li><a href="#" data-f="f20" class="">rescate/orden/OrdenBurbuja.java</a></li><li><a href="#" data-f="f21" class="">rescate/orden/OrdenInsercion.java</a></li><li><a href="#" data-f="f22" class="">rescate/orden/OrdenSeleccion.java</a></li><li><a href="#" data-f="f23" class="">rescate/orden/Ordenador.java</a></li><li><a href="#" data-f="f24" class="">test/rescate/app/OperacionTest.java</a></li><li><a href="#" data-f="f25" class="">test/rescate/app/ParametrosTest.java</a></li><li><a href="#" data-f="f26" class="">test/rescate/app/ReporteTest.java</a></li><li><a href="#" data-f="f27" class="">test/rescate/modelo/UnidadTest.java</a></li><li><a href="#" data-f="f28" class="">test/rescate/orden/OrdenadoresTest.java</a></li></ul><div><pre id="f0" style=""><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;
+         xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;
+         xsi:schemaLocation=&quot;http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd&quot;&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;edu.cspr124&lt;/groupId&gt;
+  &lt;artifactId&gt;rescate-cordillera&lt;/artifactId&gt;
+  &lt;version&gt;1.0&lt;/version&gt;
+  &lt;name&gt;Rescate en la Cordillera (proyecto de ejemplo CSPR-124)&lt;/name&gt;
+
+  &lt;properties&gt;
+    &lt;maven.compiler.release&gt;21&lt;/maven.compiler.release&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+      &lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;
+      &lt;version&gt;5.11.4&lt;/version&gt;
+      &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+
+  &lt;build&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-resources-plugin&lt;/artifactId&gt;
+        &lt;version&gt;3.3.1&lt;/version&gt;
+      &lt;/plugin&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+        &lt;version&gt;3.13.0&lt;/version&gt;
+      &lt;/plugin&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-surefire-plugin&lt;/artifactId&gt;
+        &lt;version&gt;3.5.2&lt;/version&gt;
+      &lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;
+</code></pre><pre id="f1" style="display:none"><code class="language-bash">#!/usr/bin/env bash
+# Compila y ejecuta Rescate en la Cordillera sin Maven (solo JDK 21+).
+set -e
+cd &quot;$(dirname &quot;$0&quot;)&quot;
+rm -rf out &amp;&amp; mkdir out
+javac --release 21 -encoding UTF-8 -d out $(find src/main/java -name &quot;*.java&quot;)
+echo &quot;--- Entrada válida ---&quot;
+java -cp out rescate.Rescate alg=insercion unidades=G2,P1,K1,D1 emergencias=6 semilla=7
+echo
+echo &quot;--- Entrada inválida ---&quot;
+java -cp out rescate.Rescate alg=rapido mapa=30 unidades=G2,X1 || echo &quot;(código de salida $?)&quot;
+</code></pre><pre id="f2" style="display:none"><code class="language-java">package rescate;
+
+import rescate.app.Configuracion;
+import rescate.app.Operacion;
+import rescate.app.Parametros;
+import rescate.app.Reporte;
+import rescate.error.ParametroInvalidoException;
+
+/**
+ * Rescate en la Cordillera: proyecto de ejemplo de CSPR-124.
+ * Ejemplo: java -cp out rescate.Rescate alg=insercion unidades=G2,P1,K1,D1 emergencias=6 semilla=7
+ */
+public final class Rescate {
+
+    private Rescate() {
+    }
+
+    public static void main(String[] args) {
+        try {
+            Configuracion cfg = Parametros.leer(args);
+            System.out.print(Reporte.generar(cfg, new Operacion(cfg).ejecutar()));
+        } catch (ParametroInvalidoException e) {
+            System.out.print(Reporte.errores(e.getErrores()));
+            System.exit(1);
+        }
+    }
+}
+</code></pre><pre id="f3" style="display:none"><code class="language-java">package rescate.app;
+
+import java.util.List;
+
+/** Parámetros ya validados. Las unidades se guardan como fichas: &quot;G2&quot; = dos guías. */
+public record Configuracion(String algoritmo, int mapa, List&lt;String&gt; unidades, int emergencias, long semilla) {
+
+    public Configuracion {
+        unidades = List.copyOf(unidades);
+    }
+
+    public int totalUnidades() {
+        return unidades.stream().mapToInt(f -&gt; f.charAt(1) - &#x27;0&#x27;).sum();
+    }
+}
+</code></pre><pre id="f4" style="display:none"><code class="language-java">package rescate.app;
+
+import rescate.error.ParametroInvalidoException;
+import rescate.modelo.Brigadista;
+import rescate.modelo.Dron;
+import rescate.modelo.Guia;
+import rescate.modelo.Paramedico;
+import rescate.modelo.Perro;
+import rescate.modelo.Posicion;
+import rescate.modelo.Unidad;
+
+/** Factory: crea la subclase correcta a partir de su letra. */
+public final class FabricaUnidades {
+
+    private FabricaUnidades() {
+    }
+
+    public static Unidad crear(char letra, String nombre, Posicion base) throws ParametroInvalidoException {
+        return switch (letra) {
+            case &#x27;G&#x27; -&gt; new Guia(nombre, base);
+            case &#x27;P&#x27; -&gt; new Paramedico(nombre, base);
+            case &#x27;K&#x27; -&gt; new Perro(nombre, base);
+            case &#x27;D&#x27; -&gt; new Dron(nombre, base);
+            case &#x27;B&#x27; -&gt; new Brigadista(nombre, base);
+            default -&gt; throw new ParametroInvalidoException(&quot;unidades&quot;, String.valueOf(letra));
+        };
+    }
+}
+</code></pre><pre id="f5" style="display:none"><code class="language-java">package rescate.app;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+import rescate.error.ParametroInvalidoException;
+import rescate.modelo.Emergencia;
+import rescate.modelo.Posicion;
+import rescate.modelo.TipoEmergencia;
+import rescate.modelo.Unidad;
+import rescate.orden.FabricaOrdenadores;
+import rescate.orden.Ordenador;
+
+/** Crea el escenario, ordena las emergencias y asigna a cada una la unidad libre que llega antes. */
+public class Operacion {
+    public static final Comparator&lt;Emergencia&gt; POR_GRAVEDAD =
+            Comparator.comparingInt(Emergencia::gravedad).reversed()
+                    .thenComparingInt(e -&gt; e.posicion().fila())
+                    .thenComparingInt(e -&gt; e.posicion().col());
+
+    private final Configuracion cfg;
+
+    public Operacion(Configuracion cfg) {
+        this.cfg = cfg;
+    }
+
+    public record Asignacion(Emergencia emergencia, Unidad unidad, int turnos) {
+        public boolean enEspera() {
+            return unidad == null;
+        }
+    }
+
+    public record Resultado(List&lt;Unidad&gt; unidades, List&lt;Emergencia&gt; generadas, List&lt;Asignacion&gt; asignaciones,
+                            int comparaciones, int intercambios, long microsegundos) {
+    }
+
+    public Resultado ejecutar() throws ParametroInvalidoException {
+        List&lt;Unidad&gt; unidades = crearUnidades();
+        List&lt;Emergencia&gt; generadas = generarEmergencias();
+        List&lt;Emergencia&gt; ordenadas = new ArrayList&lt;&gt;(generadas);
+
+        Ordenador&lt;Emergencia&gt; ordenador = FabricaOrdenadores.crear(cfg.algoritmo());
+        long inicio = System.nanoTime();
+        ordenador.ordenar(ordenadas, POR_GRAVEDAD);
+        long micros = (System.nanoTime() - inicio) / 1_000;
+
+        return new Resultado(unidades, generadas, asignar(ordenadas, unidades),
+                ordenador.getComparaciones(), ordenador.getIntercambios(), micros);
+    }
+
+    /** Las unidades salen del refugio: fila inferior, de izquierda a derecha. */
+    List&lt;Unidad&gt; crearUnidades() throws ParametroInvalidoException {
+        List&lt;Unidad&gt; unidades = new ArrayList&lt;&gt;();
+        int col = 0;
+        for (String ficha : cfg.unidades()) {
+            char letra = ficha.charAt(0);
+            int cantidad = ficha.charAt(1) - &#x27;0&#x27;;
+            for (int i = 1; i &lt;= cantidad; i++) {
+                unidades.add(FabricaUnidades.crear(letra, &quot;&quot; + letra + i, new Posicion(cfg.mapa() - 1, col++)));
+            }
+        }
+        return unidades;
+    }
+
+    /** Emergencias al azar (pero reproducibles con la semilla), nunca en la fila del refugio. */
+    List&lt;Emergencia&gt; generarEmergencias() {
+        Random azar = new Random(cfg.semilla());
+        int n = cfg.mapa();
+        boolean[][] ocupada = new boolean[n][n];
+        TipoEmergencia[] tipos = TipoEmergencia.values();
+        List&lt;Emergencia&gt; lista = new ArrayList&lt;&gt;();
+        for (int i = 1; i &lt;= cfg.emergencias(); i++) {
+            int fila;
+            int col;
+            do {
+                fila = azar.nextInt(n - 1);
+                col = azar.nextInt(n);
+            } while (ocupada[fila][col]);
+            ocupada[fila][col] = true;
+            lista.add(new Emergencia(&quot;E&quot; + i, tipos[azar.nextInt(tipos.length)], new Posicion(fila, col)));
+        }
+        return lista;
+    }
+
+    static List&lt;Asignacion&gt; asignar(List&lt;Emergencia&gt; ordenadas, List&lt;Unidad&gt; unidades) {
+        List&lt;Unidad&gt; libres = new ArrayList&lt;&gt;(unidades);
+        List&lt;Asignacion&gt; asignaciones = new ArrayList&lt;&gt;();
+        for (Emergencia e : ordenadas) {
+            Unidad mejor = null;
+            for (Unidad u : libres) {
+                if (mejor == null || u.turnosHasta(e.posicion()) &lt; mejor.turnosHasta(e.posicion())) {
+                    mejor = u;
+                }
+            }
+            if (mejor == null) {
+                asignaciones.add(new Asignacion(e, null, 0));
+            } else {
+                libres.remove(mejor);
+                asignaciones.add(new Asignacion(e, mejor, mejor.turnosHasta(e.posicion())));
+            }
+        }
+        return asignaciones;
+    }
+}
+</code></pre><pre id="f6" style="display:none"><code class="language-java">package rescate.app;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import rescate.error.ParametroInvalidoException;
+
+/** Lee los argumentos clave=valor y los valida. Junta todos los errores antes de fallar. */
+public final class Parametros {
+    public static final List&lt;String&gt; CLAVES = List.of(&quot;alg&quot;, &quot;mapa&quot;, &quot;unidades&quot;, &quot;emergencias&quot;, &quot;semilla&quot;);
+    public static final List&lt;String&gt; ALGORITMOS = List.of(&quot;burbuja&quot;, &quot;insercion&quot;, &quot;seleccion&quot;);
+    private static final Pattern FICHA = Pattern.compile(&quot;[GPKDB][1-9]&quot;);
+    private static final int MAPA_MIN = 4;
+    private static final int MAPA_MAX = 20;
+
+    private Parametros() {
+    }
+
+    public static Configuracion leer(String[] args) throws ParametroInvalidoException {
+        List&lt;String&gt; errores = new ArrayList&lt;&gt;();
+        Map&lt;String, String&gt; valores = separar(args, errores);
+
+        String alg = valores.get(&quot;alg&quot;);
+        if (alg == null) {
+            errores.add(&quot;alg: es obligatorio&quot;);
+        } else if (!ALGORITMOS.contains(alg)) {
+            errores.add(&quot;alg: &#x27;&quot; + alg + &quot;&#x27; no es válido (usa burbuja, insercion o seleccion)&quot;);
+        }
+
+        Integer mapa = entero(valores.getOrDefault(&quot;mapa&quot;, &quot;8&quot;), MAPA_MIN, MAPA_MAX);
+        if (mapa == null) {
+            errores.add(&quot;mapa: &#x27;&quot; + valores.get(&quot;mapa&quot;) + &quot;&#x27; debe ser un entero entre 4 y 20&quot;);
+        }
+
+        List&lt;String&gt; unidades = leerUnidades(valores.get(&quot;unidades&quot;), mapa, errores);
+
+        Integer emergencias = null;
+        if (mapa != null) {   // depende del tamaño: solo se valida si el mapa es válido
+            int maximo = (mapa - 1) * mapa;
+            emergencias = entero(valores.getOrDefault(&quot;emergencias&quot;, &quot;5&quot;), 1, maximo);
+            if (emergencias == null) {
+                errores.add(&quot;emergencias: &#x27;&quot; + valores.get(&quot;emergencias&quot;) + &quot;&#x27; debe ser un entero entre 1 y &quot; + maximo);
+            }
+        }
+
+        Long semilla = largo(valores.getOrDefault(&quot;semilla&quot;, &quot;42&quot;));
+        if (semilla == null) {
+            errores.add(&quot;semilla: &#x27;&quot; + valores.get(&quot;semilla&quot;) + &quot;&#x27; debe ser un número entero&quot;);
+        }
+
+        if (!errores.isEmpty()) {
+            throw new ParametroInvalidoException(errores);
+        }
+        return new Configuracion(alg, mapa, unidades, emergencias, semilla);
+    }
+
+    private static Map&lt;String, String&gt; separar(String[] args, List&lt;String&gt; errores) {
+        Map&lt;String, String&gt; valores = new LinkedHashMap&lt;&gt;();
+        for (String arg : args) {
+            int igual = arg.indexOf(&#x27;=&#x27;);
+            if (igual &lt;= 0) {
+                errores.add(&quot;&#x27;&quot; + arg + &quot;&#x27; no tiene la forma clave=valor&quot;);
+                continue;
+            }
+            String clave = arg.substring(0, igual);
+            if (!CLAVES.contains(clave)) {
+                errores.add(&quot;parámetro desconocido &#x27;&quot; + clave + &quot;&#x27;&quot;);
+            } else if (valores.containsKey(clave)) {
+                errores.add(&quot;&#x27;&quot; + clave + &quot;&#x27; está repetido&quot;);
+            } else {
+                valores.put(clave, arg.substring(igual + 1));
+            }
+        }
+        return valores;
+    }
+
+    private static List&lt;String&gt; leerUnidades(String texto, Integer mapa, List&lt;String&gt; errores) {
+        List&lt;String&gt; fichas = new ArrayList&lt;&gt;();
+        if (texto == null) {
+            errores.add(&quot;unidades: es obligatorio&quot;);
+            return fichas;
+        }
+        Set&lt;Character&gt; letras = new HashSet&lt;&gt;();
+        for (String ficha : texto.split(&quot;,&quot;, -1)) {
+            if (!FICHA.matcher(ficha).matches()) {
+                errores.add(&quot;unidades: &#x27;&quot; + texto + &quot;&#x27; no es válido (ejemplo: G2,P1,K1)&quot;);
+                return fichas;
+            }
+            if (!letras.add(ficha.charAt(0))) {
+                errores.add(&quot;unidades: la letra &quot; + ficha.charAt(0) + &quot; está repetida&quot;);
+                return fichas;
+            }
+            fichas.add(ficha);
+        }
+        int total = fichas.stream().mapToInt(f -&gt; f.charAt(1) - &#x27;0&#x27;).sum();
+        if (mapa != null &amp;&amp; total &gt; mapa) {
+            errores.add(&quot;unidades: &quot; + total + &quot; unidades no caben en la base de &quot; + mapa + &quot; columnas&quot;);
+        }
+        return fichas;
+    }
+
+    private static Integer entero(String texto, int min, int max) {
+        try {
+            int valor = Integer.parseInt(texto);
+            return valor &gt;= min &amp;&amp; valor &lt;= max ? valor : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Long largo(String texto) {
+        try {
+            return Long.parseLong(texto);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}
+</code></pre><pre id="f7" style="display:none"><code class="language-java">package rescate.app;
+
+import java.util.List;
+import rescate.modelo.Emergencia;
+import rescate.modelo.Unidad;
+
+/** Convierte el resultado en texto. No calcula nada: solo da formato. */
+public final class Reporte {
+    public static final String USO = &quot;Uso: java -cp out rescate.Rescate alg=&lt;burbuja|insercion|seleccion&gt; &quot;
+            + &quot;unidades=&lt;G2,P1,...&gt; [mapa=8] [emergencias=5] [semilla=42]&quot;;
+
+    private Reporte() {
+    }
+
+    public static String generar(Configuracion cfg, Operacion.Resultado r) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(&quot;=== Rescate en la Cordillera ===\n&quot;);
+        sb.append(&quot;Algoritmo: &quot;).append(cfg.algoritmo()).append(&#x27;\n&#x27;);
+        sb.append(&quot;Mapa: &quot;).append(cfg.mapa()).append(&#x27;x&#x27;).append(cfg.mapa()).append(&#x27;\n&#x27;);
+        sb.append(&quot;Unidades: &quot;).append(String.join(&quot; &quot;, cfg.unidades()))
+                .append(&quot; (&quot;).append(cfg.totalUnidades()).append(&quot;)\n&quot;);
+        sb.append(&quot;Emergencias: &quot;).append(cfg.emergencias()).append(&#x27;\n&#x27;);
+        sb.append(&quot;Semilla: &quot;).append(cfg.semilla()).append(&quot;\n\n&quot;);
+
+        sb.append(&quot;Mapa inicial:\n&quot;).append(mapa(cfg.mapa(), r)).append(&#x27;\n&#x27;);
+
+        sb.append(&quot;Emergencias generadas:\n&quot;);
+        for (Emergencia e : r.generadas()) {
+            sb.append(String.format(&quot;  %s %s (%d) en %s%n&quot;, e.id(), e.tipo(), e.gravedad(), e.posicion()));
+        }
+        sb.append(&#x27;\n&#x27;);
+
+        sb.append(&quot;Orden de atención:\n&quot;);
+        int i = 1;
+        for (Operacion.Asignacion a : r.asignaciones()) {
+            Emergencia e = a.emergencia();
+            String destino = a.enEspera() ? &quot;en espera&quot;
+                    : a.unidad() + &quot;, &quot; + a.turnos() + &quot; turno(s)&quot;;
+            sb.append(String.format(&quot;%4d. %s %s (%d) en %s -&gt; %s%n&quot;, i++, e.id(), e.tipo(), e.gravedad(), e.posicion(), destino));
+        }
+        sb.append(&#x27;\n&#x27;);
+        sb.append(String.format(&quot;Comparaciones: %d | Intercambios: %d | Tiempo: %d µs%n&quot;,
+                r.comparaciones(), r.intercambios(), r.microsegundos()));
+        return sb.toString();
+    }
+
+    static String mapa(int n, Operacion.Resultado r) {
+        char[][] celdas = new char[n][n];
+        for (char[] fila : celdas) {
+            java.util.Arrays.fill(fila, &#x27;.&#x27;);
+        }
+        for (Unidad u : r.unidades()) {
+            celdas[u.getPosicion().fila()][u.getPosicion().col()] = u.letra();
+        }
+        for (Emergencia e : r.generadas()) {
+            celdas[e.posicion().fila()][e.posicion().col()] = e.tipo().simbolo();
+        }
+        StringBuilder sb = new StringBuilder(&quot;  &quot;);
+        for (int c = 0; c &lt; n; c++) {
+            sb.append(&#x27; &#x27;).append(c % 10);
+        }
+        sb.append(&#x27;\n&#x27;);
+        for (int f = 0; f &lt; n; f++) {
+            sb.append(String.format(&quot;%2d&quot;, f));
+            for (int c = 0; c &lt; n; c++) {
+                sb.append(&#x27; &#x27;).append(celdas[f][c]);
+            }
+            sb.append(&#x27;\n&#x27;);
+        }
+        return sb.toString();
+    }
+
+    public static String errores(List&lt;String&gt; errores) {
+        StringBuilder sb = new StringBuilder(&quot;Parámetros inválidos:\n&quot;);
+        for (String e : errores) {
+            sb.append(&quot;  - &quot;).append(e).append(&#x27;\n&#x27;);
+        }
+        return sb.append(USO).append(&#x27;\n&#x27;).toString();
+    }
+}
+</code></pre><pre id="f8" style="display:none"><code class="language-java">package rescate.error;
+
+import java.util.List;
+
+/** Uno o más parámetros de la línea de comandos son inválidos. */
+public class ParametroInvalidoException extends Exception {
+    private final List&lt;String&gt; errores;
+
+    public ParametroInvalidoException(String parametro, String valor) {
+        this(List.of(&quot;Parámetro inválido: &quot; + parametro + &quot;=&quot; + valor));
+    }
+
+    public ParametroInvalidoException(List&lt;String&gt; errores) {
+        super(String.join(&quot;; &quot;, errores));
+        this.errores = List.copyOf(errores);
+    }
+
+    public List&lt;String&gt; getErrores() {
+        return errores;
+    }
+}
+</code></pre><pre id="f9" style="display:none"><code class="language-java">package rescate.modelo;
+
+public class Brigadista extends Unidad {
+
+    public Brigadista(String nombre, Posicion posicion) {
+        super(nombre, posicion);
+    }
+
+    @Override
+    public int velocidad() {
+        return 1;
+    }
+
+    @Override
+    public String tipo() {
+        return &quot;Brigadista&quot;;
+    }
+
+    @Override
+    public char letra() {
+        return &#x27;B&#x27;;
+    }
+}
+</code></pre><pre id="f10" style="display:none"><code class="language-java">package rescate.modelo;
+
+public class Dron extends Unidad {
+
+    public Dron(String nombre, Posicion posicion) {
+        super(nombre, posicion);
+    }
+
+    @Override
+    public int velocidad() {
+        return 3;
+    }
+
+    @Override
+    public String tipo() {
+        return &quot;Dron&quot;;
+    }
+
+    @Override
+    public char letra() {
+        return &#x27;D&#x27;;
+    }
+}
+</code></pre><pre id="f11" style="display:none"><code class="language-java">package rescate.modelo;
+
+import java.util.Objects;
+
+/** Una emergencia en un punto del mapa. */
+public record Emergencia(String id, TipoEmergencia tipo, Posicion posicion) {
+
+    public Emergencia {
+        Objects.requireNonNull(id, &quot;id&quot;);
+        Objects.requireNonNull(tipo, &quot;tipo&quot;);
+        Objects.requireNonNull(posicion, &quot;posicion&quot;);
+    }
+
+    public int gravedad() {
+        return tipo.gravedad();
+    }
+}
+</code></pre><pre id="f12" style="display:none"><code class="language-java">package rescate.modelo;
+
+public class Guia extends Unidad {
+
+    public Guia(String nombre, Posicion posicion) {
+        super(nombre, posicion);
+    }
+
+    @Override
+    public int velocidad() {
+        return 1;
+    }
+
+    @Override
+    public String tipo() {
+        return &quot;Guía&quot;;
+    }
+
+    @Override
+    public char letra() {
+        return &#x27;G&#x27;;
+    }
+}
+</code></pre><pre id="f13" style="display:none"><code class="language-java">package rescate.modelo;
+
+public class Paramedico extends Unidad {
+
+    public Paramedico(String nombre, Posicion posicion) {
+        super(nombre, posicion);
+    }
+
+    @Override
+    public int velocidad() {
+        return 1;
+    }
+
+    @Override
+    public String tipo() {
+        return &quot;Paramédico&quot;;
+    }
+
+    @Override
+    public char letra() {
+        return &#x27;P&#x27;;
+    }
+}
+</code></pre><pre id="f14" style="display:none"><code class="language-java">package rescate.modelo;
+
+public class Perro extends Unidad {
+
+    public Perro(String nombre, Posicion posicion) {
+        super(nombre, posicion);
+    }
+
+    @Override
+    public int velocidad() {
+        return 2;
+    }
+
+    @Override
+    public String tipo() {
+        return &quot;Perro&quot;;
+    }
+
+    @Override
+    public char letra() {
+        return &#x27;K&#x27;;
+    }
+}
+</code></pre><pre id="f15" style="display:none"><code class="language-java">package rescate.modelo;
+
+/** Celda del mapa. Es un record: inmutable, con equals y hashCode automáticos. */
+public record Posicion(int fila, int col) {
+
+    /** Distancia Manhattan: cuántas celdas hay que recorrer sin moverse en diagonal. */
+    public int distancia(Posicion otra) {
+        return Math.abs(fila - otra.fila) + Math.abs(col - otra.col);
+    }
+
+    @Override
+    public String toString() {
+        return &quot;(&quot; + fila + &quot;,&quot; + col + &quot;)&quot;;
+    }
+}
+</code></pre><pre id="f16" style="display:none"><code class="language-java">package rescate.modelo;
+
+/** Tipos de emergencia con su gravedad (5 = la más urgente) y su símbolo en el mapa. */
+public enum TipoEmergencia {
+    PERDIDO(2, &#x27;?&#x27;),
+    CAIDA(3, &#x27;v&#x27;),
+    HIPOTERMIA(4, &#x27;*&#x27;),
+    AVALANCHA(5, &#x27;#&#x27;);
+
+    private final int gravedad;
+    private final char simbolo;
+
+    TipoEmergencia(int gravedad, char simbolo) {
+        this.gravedad = gravedad;
+        this.simbolo = simbolo;
+    }
+
+    public int gravedad() {
+        return gravedad;
+    }
+
+    public char simbolo() {
+        return simbolo;
+    }
+}
+</code></pre><pre id="f17" style="display:none"><code class="language-java">package rescate.modelo;
+
+import java.util.Objects;
+
+/**
+ * Unidad de rescate. Cada subclase define su velocidad (celdas por turno),
+ * su nombre de tipo y la letra que la representa en el mapa.
+ */
+public abstract class Unidad {
+    private final String nombre;
+    private final Posicion posicion;
+
+    protected Unidad(String nombre, Posicion posicion) {
+        this.nombre = Objects.requireNonNull(nombre, &quot;nombre&quot;);
+        this.posicion = Objects.requireNonNull(posicion, &quot;posicion&quot;);
+    }
+
+    public abstract int velocidad();
+
+    public abstract String tipo();
+
+    public abstract char letra();
+
+    /** Turnos para llegar: distancia dividida por la velocidad, redondeando hacia arriba. */
+    public int turnosHasta(Posicion destino) {
+        int distancia = posicion.distancia(destino);
+        return (distancia + velocidad() - 1) / velocidad();
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public Posicion getPosicion() {
+        return posicion;
+    }
+
+    @Override
+    public String toString() {
+        return nombre + &quot; &quot; + tipo();
+    }
+}
+</code></pre><pre id="f18" style="display:none"><code class="language-java">package rescate.orden;
+
+import rescate.error.ParametroInvalidoException;
+
+/** Factory: el único lugar que sabe qué algoritmos existen. */
+public final class FabricaOrdenadores {
+
+    private FabricaOrdenadores() {
+    }
+
+    public static &lt;T&gt; Ordenador&lt;T&gt; crear(String nombre) throws ParametroInvalidoException {
+        return switch (nombre) {
+            case &quot;burbuja&quot; -&gt; new OrdenBurbuja&lt;&gt;();
+            case &quot;insercion&quot; -&gt; new OrdenInsercion&lt;&gt;();
+            case &quot;seleccion&quot; -&gt; new OrdenSeleccion&lt;&gt;();
+            default -&gt; throw new ParametroInvalidoException(&quot;alg&quot;, nombre);
+        };
+    }
+}
+</code></pre><pre id="f19" style="display:none"><code class="language-java">package rescate.orden;
+
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/** Cuenta comparaciones e intercambios para que cada algoritmo solo se ocupe de ordenar. */
+public abstract class OrdenBase&lt;T&gt; implements Ordenador&lt;T&gt; {
+    private Comparator&lt;T&gt; criterio;
+    private int comparaciones;
+    private int intercambios;
+
+    @Override
+    public final void ordenar(List&lt;T&gt; datos, Comparator&lt;T&gt; criterio) {
+        this.criterio = criterio;
+        comparaciones = 0;
+        intercambios = 0;
+        ordenar(datos);
+    }
+
+    /** Cada algoritmo implementa solo este método (Template Method). */
+    protected abstract void ordenar(List&lt;T&gt; datos);
+
+    protected int comparar(T a, T b) {
+        comparaciones++;
+        return criterio.compare(a, b);
+    }
+
+    protected void intercambiar(List&lt;T&gt; datos, int i, int j) {
+        intercambios++;
+        Collections.swap(datos, i, j);
+    }
+
+    @Override
+    public int getComparaciones() {
+        return comparaciones;
+    }
+
+    @Override
+    public int getIntercambios() {
+        return intercambios;
+    }
+}
+</code></pre><pre id="f20" style="display:none"><code class="language-java">package rescate.orden;
+
+import java.util.List;
+
+public class OrdenBurbuja&lt;T&gt; extends OrdenBase&lt;T&gt; {
+
+    @Override
+    protected void ordenar(List&lt;T&gt; datos) {
+        for (int i = 0; i &lt; datos.size() - 1; i++) {
+            boolean huboCambio = false;
+            for (int j = 0; j &lt; datos.size() - 1 - i; j++) {
+                if (comparar(datos.get(j), datos.get(j + 1)) &gt; 0) {
+                    intercambiar(datos, j, j + 1);
+                    huboCambio = true;
+                }
+            }
+            if (!huboCambio) {
+                return;
+            }
+        }
+    }
+
+    @Override
+    public String nombre() {
+        return &quot;burbuja&quot;;
+    }
+}
+</code></pre><pre id="f21" style="display:none"><code class="language-java">package rescate.orden;
+
+import java.util.List;
+
+public class OrdenInsercion&lt;T&gt; extends OrdenBase&lt;T&gt; {
+
+    @Override
+    protected void ordenar(List&lt;T&gt; datos) {
+        for (int i = 1; i &lt; datos.size(); i++) {
+            for (int j = i; j &gt; 0 &amp;&amp; comparar(datos.get(j - 1), datos.get(j)) &gt; 0; j--) {
+                intercambiar(datos, j - 1, j);
+            }
+        }
+    }
+
+    @Override
+    public String nombre() {
+        return &quot;insercion&quot;;
+    }
+}
+</code></pre><pre id="f22" style="display:none"><code class="language-java">package rescate.orden;
+
+import java.util.List;
+
+public class OrdenSeleccion&lt;T&gt; extends OrdenBase&lt;T&gt; {
+
+    @Override
+    protected void ordenar(List&lt;T&gt; datos) {
+        for (int i = 0; i &lt; datos.size() - 1; i++) {
+            int menor = i;
+            for (int j = i + 1; j &lt; datos.size(); j++) {
+                if (comparar(datos.get(j), datos.get(menor)) &lt; 0) {
+                    menor = j;
+                }
+            }
+            if (menor != i) {
+                intercambiar(datos, i, menor);
+            }
+        }
+    }
+
+    @Override
+    public String nombre() {
+        return &quot;seleccion&quot;;
+    }
+}
+</code></pre><pre id="f23" style="display:none"><code class="language-java">package rescate.orden;
+
+import java.util.Comparator;
+import java.util.List;
+
+/** Estrategia de ordenamiento: ordena la lista en su lugar con el criterio recibido. */
+public interface Ordenador&lt;T&gt; {
+
+    void ordenar(List&lt;T&gt; datos, Comparator&lt;T&gt; criterio);
+
+    String nombre();
+
+    int getComparaciones();
+
+    int getIntercambios();
+}
+</code></pre><pre id="f24" style="display:none"><code class="language-java">package rescate.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import rescate.error.ParametroInvalidoException;
+import rescate.modelo.Dron;
+import rescate.modelo.Emergencia;
+import rescate.modelo.Guia;
+import rescate.modelo.Posicion;
+import rescate.modelo.TipoEmergencia;
+import rescate.modelo.Unidad;
+
+class OperacionTest {
+
+    private static Configuracion cfg(String alg, int semilla) {
+        return new Configuracion(alg, 8, List.of(&quot;G2&quot;, &quot;P1&quot;, &quot;K1&quot;, &quot;D1&quot;), 6, semilla);
+    }
+
+    @Test
+    void laMismaSemillaDaElMismoEscenario() {
+        assertEquals(new Operacion(cfg(&quot;burbuja&quot;, 7)).generarEmergencias(),
+                new Operacion(cfg(&quot;seleccion&quot;, 7)).generarEmergencias());
+    }
+
+    @Test
+    void lasEmergenciasNoSeRepitenNiTocanElRefugio() {
+        Configuracion lleno = new Configuracion(&quot;burbuja&quot;, 4, List.of(&quot;G1&quot;), 12, 1);
+        List&lt;Emergencia&gt; e = new Operacion(lleno).generarEmergencias();
+        assertEquals(12, e.stream().map(Emergencia::posicion).distinct().count());
+        assertTrue(e.stream().allMatch(x -&gt; x.posicion().fila() &lt; 3));
+    }
+
+    /** Unidad no redefine equals: comparamos por nombre para no depender de la identidad del objeto. */
+    private static List&lt;String&gt; resumen(String alg) throws ParametroInvalidoException {
+        return new Operacion(cfg(alg, 11)).ejecutar().asignaciones().stream()
+                .map(a -&gt; a.emergencia().id() + &quot;-&gt;&quot; + (a.enEspera() ? &quot;espera&quot; : a.unidad().getNombre()))
+                .toList();
+    }
+
+    @Test
+    void losTresAlgoritmosDanElMismoOrden() throws ParametroInvalidoException {
+        assertEquals(resumen(&quot;burbuja&quot;), resumen(&quot;insercion&quot;));
+        assertEquals(resumen(&quot;burbuja&quot;), resumen(&quot;seleccion&quot;));
+    }
+
+    @Test
+    void asignaLaUnidadQueLlegaAntesYDejaEnEsperaSiNoHayMas() {
+        Unidad guia = new Guia(&quot;G1&quot;, new Posicion(7, 0));
+        Unidad dron = new Dron(&quot;D1&quot;, new Posicion(7, 1));
+        Emergencia lejos = new Emergencia(&quot;E1&quot;, TipoEmergencia.AVALANCHA, new Posicion(0, 7));
+        Emergencia cerca = new Emergencia(&quot;E2&quot;, TipoEmergencia.CAIDA, new Posicion(6, 0));
+        Emergencia otra = new Emergencia(&quot;E3&quot;, TipoEmergencia.PERDIDO, new Posicion(5, 5));
+        var a = Operacion.asignar(List.of(lejos, cerca, otra), List.of(guia, dron));
+        assertEquals(dron, a.get(0).unidad());   // 13 celdas / 3 = 5 turnos (la guía tardaría 14)
+        assertEquals(guia, a.get(1).unidad());
+        assertTrue(a.get(2).enEspera());
+    }
+
+    @Test
+    void lasUnidadesSalenDelRefugio() throws ParametroInvalidoException {
+        var unidades = new Operacion(cfg(&quot;burbuja&quot;, 1)).crearUnidades();
+        assertEquals(5, unidades.size());
+        assertEquals(&quot;G2&quot;, unidades.get(1).getNombre());
+        assertEquals(new Posicion(7, 4), unidades.get(4).getPosicion());
+    }
+}
+</code></pre><pre id="f25" style="display:none"><code class="language-java">package rescate.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import rescate.error.ParametroInvalidoException;
+
+class ParametrosTest {
+
+    private static List&lt;String&gt; errores(String... args) {
+        return assertThrows(ParametroInvalidoException.class, () -&gt; Parametros.leer(args)).getErrores();
+    }
+
+    @Test
+    void usaValoresPorDefecto() throws ParametroInvalidoException {
+        Configuracion cfg = Parametros.leer(new String[] {&quot;alg=burbuja&quot;, &quot;unidades=G2,K1&quot;});
+        assertEquals(&quot;burbuja&quot;, cfg.algoritmo());
+        assertEquals(8, cfg.mapa());
+        assertEquals(5, cfg.emergencias());
+        assertEquals(42L, cfg.semilla());
+        assertEquals(3, cfg.totalUnidades());
+    }
+
+    @Test
+    void elOrdenDeLosArgumentosNoImporta() throws ParametroInvalidoException {
+        Configuracion cfg = Parametros.leer(new String[] {&quot;semilla=-3&quot;, &quot;unidades=D1&quot;, &quot;mapa=10&quot;, &quot;alg=seleccion&quot;, &quot;emergencias=90&quot;});
+        assertEquals(10, cfg.mapa());
+        assertEquals(90, cfg.emergencias());
+        assertEquals(-3L, cfg.semilla());
+    }
+
+    @Test
+    void faltanLosObligatorios() {
+        assertEquals(List.of(&quot;alg: es obligatorio&quot;, &quot;unidades: es obligatorio&quot;), errores());
+    }
+
+    @Test
+    void algoritmoDesconocido() {
+        assertEquals(List.of(&quot;alg: &#x27;rapido&#x27; no es válido (usa burbuja, insercion o seleccion)&quot;),
+                errores(&quot;alg=rapido&quot;, &quot;unidades=G1&quot;));
+    }
+
+    @Test
+    void mapaFueraDeRangoOTexto() {
+        assertEquals(List.of(&quot;mapa: &#x27;3&#x27; debe ser un entero entre 4 y 20&quot;), errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;mapa=3&quot;));
+        assertEquals(List.of(&quot;mapa: &#x27;ocho&#x27; debe ser un entero entre 4 y 20&quot;), errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;mapa=ocho&quot;));
+    }
+
+    @Test
+    void unidadesMalEscritasRepetidasOQueNoCaben() {
+        assertEquals(List.of(&quot;unidades: &#x27;G2,X1&#x27; no es válido (ejemplo: G2,P1,K1)&quot;), errores(&quot;alg=burbuja&quot;, &quot;unidades=G2,X1&quot;));
+        assertEquals(List.of(&quot;unidades: la letra G está repetida&quot;), errores(&quot;alg=burbuja&quot;, &quot;unidades=G2,G1&quot;));
+        assertEquals(List.of(&quot;unidades: 9 unidades no caben en la base de 6 columnas&quot;),
+                errores(&quot;alg=burbuja&quot;, &quot;unidades=G5,K4&quot;, &quot;mapa=6&quot;));
+    }
+
+    @Test
+    void emergenciasSegunElTamanoDelMapa() {
+        assertEquals(List.of(&quot;emergencias: &#x27;57&#x27; debe ser un entero entre 1 y 56&quot;),
+                errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;emergencias=57&quot;));
+        assertEquals(List.of(&quot;emergencias: &#x27;0&#x27; debe ser un entero entre 1 y 56&quot;),
+                errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;emergencias=0&quot;));
+    }
+
+    @Test
+    void formatoDesconocidoYRepetido() {
+        assertEquals(List.of(&quot;&#x27;hola&#x27; no tiene la forma clave=valor&quot;, &quot;parámetro desconocido &#x27;velocidad&#x27;&quot;, &quot;&#x27;alg&#x27; está repetido&quot;),
+                errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;hola&quot;, &quot;velocidad=3&quot;, &quot;alg=insercion&quot;));
+    }
+
+    @Test
+    void semillaInvalida() {
+        assertTrue(errores(&quot;alg=burbuja&quot;, &quot;unidades=G1&quot;, &quot;semilla=abc&quot;).contains(&quot;semilla: &#x27;abc&#x27; debe ser un número entero&quot;));
+    }
+}
+</code></pre><pre id="f26" style="display:none"><code class="language-java">package rescate.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import rescate.error.ParametroInvalidoException;
+
+class ReporteTest {
+
+    @Test
+    void cabeceraYMapa() throws ParametroInvalidoException {
+        Configuracion cfg = Parametros.leer(new String[] {&quot;alg=insercion&quot;, &quot;unidades=G2,P1,K1,D1&quot;, &quot;emergencias=6&quot;, &quot;semilla=7&quot;});
+        String texto = Reporte.generar(cfg, new Operacion(cfg).ejecutar());
+        String[] l = texto.split(&quot;\n&quot;);
+        assertEquals(&quot;=== Rescate en la Cordillera ===&quot;, l[0]);
+        assertEquals(&quot;Algoritmo: insercion&quot;, l[1]);
+        assertEquals(&quot;Mapa: 8x8&quot;, l[2]);
+        assertEquals(&quot;Unidades: G2 P1 K1 D1 (5)&quot;, l[3]);
+        assertEquals(&quot;   0 1 2 3 4 5 6 7&quot;, l[8]);
+        assertEquals(&quot; 7 G G P K D . . .&quot;, l[16]);
+        assertTrue(texto.contains(&quot;   1. E5 AVALANCHA (5) en (3,2) -&gt; D1 Dron, 2 turno(s)&quot;));
+        assertTrue(texto.contains(&quot;-&gt; en espera&quot;));
+    }
+
+    @Test
+    void listaDeErrores() {
+        String t = Reporte.errores(List.of(&quot;alg: es obligatorio&quot;));
+        assertTrue(t.startsWith(&quot;Parámetros inválidos:\n  - alg: es obligatorio\nUso:&quot;));
+    }
+}
+</code></pre><pre id="f27" style="display:none"><code class="language-java">package rescate.modelo;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
+
+class UnidadTest {
+
+    @Test
+    void losTurnosDependenDeLaVelocidad() {
+        Posicion destino = new Posicion(0, 0);
+        Posicion base = new Posicion(3, 4);   // 7 celdas
+        assertEquals(7, new Guia(&quot;G1&quot;, base).turnosHasta(destino));
+        assertEquals(4, new Perro(&quot;K1&quot;, base).turnosHasta(destino));
+        assertEquals(3, new Dron(&quot;D1&quot;, base).turnosHasta(destino));
+        assertEquals(0, new Dron(&quot;D1&quot;, destino).turnosHasta(destino));
+    }
+
+    @Test
+    void noAceptaNulos() {
+        assertThrows(NullPointerException.class, () -&gt; new Guia(null, new Posicion(0, 0)));
+        assertThrows(NullPointerException.class, () -&gt; new Guia(&quot;G1&quot;, null));
+    }
+
+    @Test
+    void posicionComoValor() {
+        assertEquals(new Posicion(1, 2), new Posicion(1, 2));
+        assertEquals(&quot;(1,2)&quot;, new Posicion(1, 2).toString());
+    }
+}
+</code></pre><pre id="f28" style="display:none"><code class="language-java">package rescate.orden;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.Test;
+import rescate.error.ParametroInvalidoException;
+
+class OrdenadoresTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {&quot;burbuja&quot;, &quot;insercion&quot;, &quot;seleccion&quot;})
+    void ordenaComoLaBiblioteca(String nombre) throws ParametroInvalidoException {
+        List&lt;Integer&gt; datos = new ArrayList&lt;&gt;(List.of(5, 3, 9, 1, 3, 7, 2));
+        List&lt;Integer&gt; esperado = new ArrayList&lt;&gt;(datos);
+        esperado.sort(Comparator.naturalOrder());
+        Ordenador&lt;Integer&gt; o = FabricaOrdenadores.crear(nombre);
+        o.ordenar(datos, Comparator.naturalOrder());
+        assertEquals(esperado, datos);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {&quot;burbuja&quot;, &quot;insercion&quot;, &quot;seleccion&quot;})
+    void listasVaciasYDeUnElemento(String nombre) throws ParametroInvalidoException {
+        Ordenador&lt;Integer&gt; o = FabricaOrdenadores.crear(nombre);
+        List&lt;Integer&gt; vacia = new ArrayList&lt;&gt;();
+        o.ordenar(vacia, Comparator.naturalOrder());
+        assertEquals(List.of(), vacia);
+        List&lt;Integer&gt; uno = new ArrayList&lt;&gt;(List.of(4));
+        o.ordenar(uno, Comparator.naturalOrder());
+        assertEquals(List.of(4), uno);
+        assertEquals(0, o.getComparaciones());
+    }
+
+    @Test
+    void cuentaComparacionesEIntercambios() {
+        Ordenador&lt;Integer&gt; burbuja = new OrdenBurbuja&lt;&gt;();
+        burbuja.ordenar(new ArrayList&lt;&gt;(List.of(3, 2, 1)), Comparator.naturalOrder());
+        assertEquals(3, burbuja.getComparaciones());
+        assertEquals(3, burbuja.getIntercambios());
+
+        Ordenador&lt;Integer&gt; yaOrdenada = new OrdenInsercion&lt;&gt;();
+        yaOrdenada.ordenar(new ArrayList&lt;&gt;(List.of(1, 2, 3, 4)), Comparator.naturalOrder());
+        assertEquals(3, yaOrdenada.getComparaciones());
+        assertEquals(0, yaOrdenada.getIntercambios());
+    }
+
+    @Test
+    void laFabricaRechazaNombresDesconocidos() {
+        assertThrows(ParametroInvalidoException.class, () -&gt; FabricaOrdenadores.crear(&quot;rapido&quot;));
+    }
+}
+</code></pre></div></div></main><script>
+document.querySelectorAll('.codigo-arbol a[data-f]').forEach(a => a.addEventListener('click', ev => {
+  ev.preventDefault();
+  document.querySelectorAll('.codigo-arbol a').forEach(x => x.classList.toggle('on', x === a));
+  document.querySelectorAll('.codigo-arbol pre').forEach(p => p.style.display = p.id === a.dataset.f ? '' : 'none');
+}));
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+<script src="sitio/sitio.js"></script>
+</body>
+</html>

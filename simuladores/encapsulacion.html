@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Encapsulación e invariantes</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .barra { height: 22px; border-radius: 6px; background: #1e293b; position: relative; overflow: hidden; margin: 6px 0; }
+  .barra i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ok); transition: width .3s; }
+  .barra.rota i { background: var(--mal); }
+  .inv { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Encapsulación: proteger la invariante</h1>
+<p class="sub">Invariante de una unidad de rescate: <b>0 ≤ energía ≤ 100</b>. Aplica las mismas operaciones a las dos versiones y mira cuál se rompe.</p>
+<div class="controles" id="ops"></div>
+<div class="fila">
+  <div class="col panel">
+    <h2>Sin encapsular</h2>
+    <pre>public class Unidad {
+    public int energia = 100;
+}</pre>
+    <div class="barra" id="b0"><i></i></div>
+    <div>energía = <b id="v0">100</b> · <span class="inv" id="i0"></span></div>
+    <div class="log" id="l0"></div>
+  </div>
+  <div class="col panel">
+    <h2>Encapsulada</h2>
+    <pre>public class Unidad {
+    private int energia = 100;
+
+    public int getEnergia() { return energia; }
+
+    public void gastar(int puntos) {
+        if (puntos &lt; 0) throw new IllegalArgumentException("puntos negativos");
+        energia = Math.max(0, energia - puntos);
+    }
+
+    public void recargar(int puntos) {
+        if (puntos &lt; 0) throw new IllegalArgumentException("puntos negativos");
+        energia = Math.min(100, energia + puntos);
+    }
+}</pre>
+    <div class="barra" id="b1"><i></i></div>
+    <div>energía = <b id="v1">100</b> · <span class="inv" id="i1"></span></div>
+    <div class="log" id="l1"></div>
+  </div>
+</div>
+<p class="pie">Sin setters “tontos”: cada método público hace una operación con sentido y protege la regla. Quien usa la clase no puede dejarla en un estado imposible.</p>
+<script>
+let e = [100, 100];
+const OPS = [
+  { t: 'gastar(30)', a: [u => u - 30, 'u.energia -= 30;'], b: [u => Math.max(0, u - 30), 'u.gastar(30);'] },
+  { t: 'gastar(120)', a: [u => u - 120, 'u.energia -= 120;'], b: [u => Math.max(0, u - 120), 'u.gastar(120);'] },
+  { t: 'recargar(90)', a: [u => u + 90, 'u.energia += 90;'], b: [u => Math.min(100, u + 90), 'u.recargar(90);'] },
+  { t: 'gastar(-50)', a: [u => u + 50, 'u.energia -= -50;'], b: [null, 'u.gastar(-50);', 'IllegalArgumentException: puntos negativos'] },
+  { t: 'energia = -40', a: [() => -40, 'u.energia = -40;'], b: [null, 'u.energia = -40;', 'Error de compilación: energia has private access in Unidad'] },
+  { t: 'energia = 500', a: [() => 500, 'u.energia = 500;'], b: [null, 'u.energia = 500;', 'Error de compilación: energia has private access in Unidad'] },
+];
+const ops = document.getElementById('ops');
+OPS.forEach(op => { const b = document.createElement('button'); b.textContent = op.t; b.onclick = () => aplicar(op); ops.appendChild(b); });
+const r = document.createElement('button'); r.textContent = 'Reiniciar'; r.className = 'peligro'; r.onclick = () => { e = [100, 100]; document.getElementById('l0').innerHTML = ''; document.getElementById('l1').innerHTML = ''; render(); }; ops.appendChild(r);
+function linea(i, html) { const d = document.createElement('div'); d.innerHTML = html; document.getElementById('l' + i).prepend(d); }
+function aplicar(op) {
+  e[0] = op.a[0](e[0]);
+  linea(0, `<code>${op.a[1]}</code> → ${e[0]}` + (e[0] < 0 || e[0] > 100 ? ' <span class="mal">✘ invariante rota</span>' : ''));
+  if (op.b[0]) { e[1] = op.b[0](e[1]); linea(1, `<code>${op.b[1]}</code> → ${e[1]} <span class="ok">✔</span>`); }
+  else linea(1, `<code>${op.b[1]}</code> → <span class="${op.b[2].startsWith('Error') ? 'aviso' : 'mal'}">${op.b[2]}</span> (el estado no cambia)`);
+  render();
+}
+function render() {
+  e.forEach((v, i) => {
+    const ok = v >= 0 && v <= 100;
+    document.getElementById('v' + i).textContent = v;
+    const b = document.getElementById('b' + i); b.classList.toggle('rota', !ok);
+    b.querySelector('i').style.width = Math.max(0, Math.min(100, v)) + '%';
+    const inv = document.getElementById('i' + i);
+    inv.textContent = ok ? '0 ≤ energía ≤ 100 ✔' : '0 ≤ energía ≤ 100 ✘'; inv.className = 'inv ' + (ok ? 'ok' : 'mal');
+  });
+}
+render();
+</script>
+</body>
+</html>

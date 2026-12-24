@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8 · martes 23 de febrero · S, O y L</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 8</h1><h2>SOLID, GRASP y CUPID</h2><p class="sesion">Sesión 1 · martes 23 de febrero de 2027</p><p class="tema">S, O y L</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Aplicar los cinco principios SOLID a código real.</li><li class="fragment">Asignar responsabilidades con GRASP (Experto, Creador, Bajo acoplamiento).</li><li class="fragment">Conocer CUPID como mirada complementaria.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>De dónde salen</h2><p>Robert C. Martin reunió estos principios a inicios de los 2000 y Michael Feathers propuso el acrónimo <strong>SOLID</strong>. La 'L' viene de Barbara Liskov (charla de 1987); Liskov recibió el Premio Turing en 2008.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>S · <em>Single Responsibility Principle</em></h1>
+<blockquote>
+<p>Una clase debe tener <strong>una sola razón para cambiar</strong>.</p>
+</blockquote>
+<pre><code data-trim class="language-java">// ❌ Tres razones para cambiar: reglas de cálculo, formato y persistencia
+class Reporte {
+    double calcularTotal() { ... }
+    String aHtml() { ... }
+    void guardarEnArchivo() { ... }
+}
+
+// ✅ Cada clase cambia por un solo motivo
+class CalculadoraReporte { double total(Datos d) { ... } }
+class FormateadorHtml   { String formatear(Datos d) { ... } }
+class RepositorioReporte { void guardar(String contenido) { ... } }
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">S · Responsabilidad única (cont.)</h3><p><strong>Pregunta guía:</strong> ¿quién pediría cambiar esta clase? Si la respuesta incluye a varios actores (contabilidad, diseño, infraestructura), hay varias responsabilidades.</p>
+<p>En el Capstone: el parseo de parámetros, la validación, los algoritmos y el dibujo del tablero son responsabilidades distintas.</p></section></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>O · <em>Open/Closed Principle</em></h1>
+<blockquote>
+<p>Abierto a la <strong>extensión</strong>, cerrado a la <strong>modificación</strong>.</p>
+</blockquote>
+<pre><code data-trim class="language-java">// ❌ Cada tipo nuevo obliga a editar este método
+double costo(String tipo, double kg) {
+    switch (tipo) {
+        case &quot;terrestre&quot;: return kg * 5;
+        case &quot;aereo&quot;: return kg * 12;
+        default: throw new IllegalArgumentException();
+    }
+}
+
+// ✅ Un tipo nuevo = una clase nueva; el código existente no se toca
+interface Tarifa { double costo(double kg); }
+class Terrestre implements Tarifa { public double costo(double kg) { return kg * 5; } }
+class Aereo     implements Tarifa { public double costo(double kg) { return kg * 12; } }
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">O · Abierto/cerrado (cont.)</h3><p>El Capstone ya sigue OCP: agregar un algoritmo de ordenamiento es agregar una clase que implementa <code>SortAlgorithm</code>.</p></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>L · <em>Liskov Substitution Principle</em></h1>
+<blockquote>
+<p>Si <code>S</code> es subtipo de <code>T</code>, los objetos <code>T</code> pueden reemplazarse por objetos <code>S</code> <strong>sin romper el programa</strong>.</p>
+</blockquote>
+<p>El ejemplo clásico: <code>Cuadrado extends Rectangulo</code> <strong>mutable</strong>.</p>
+<pre><code data-trim class="language-java">void agrandar(Rectangulo r) {
+    r.setAncho(5);
+    r.setAlto(4);
+    assert r.area() == 20;    // falla si r es un Cuadrado que iguala los lados
+}
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3>Señales de violación</h3>
+<ul>
+<li>La subclase lanza <code>UnsupportedOperationException</code> en métodos heredados.</li>
+<li>La subclase <strong>refuerza</strong> precondiciones (acepta menos) o <strong>debilita</strong> postcondiciones (promete menos).</li>
+<li>El código cliente necesita <code>instanceof</code> para tratar a la subclase de forma especial.</li>
+</ul>
+<h3>Soluciones</h3>
+<ul>
+<li>Hacer los objetos inmutables (en la Semana 2 <code>Cuadrado extends Rectangulo</code> funciona porque no hay <em>setters</em>).</li>
+<li>No heredar: usar una interfaz común (<code>Figura</code>) o composición.</li>
+</ul></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Detector SOLID</h3><iframe class="simframe" data-src="../simuladores/solid-detector.html" title="Detector SOLID"></iframe><p class="enlace"><a href="../simuladores/solid-detector.html" target="_blank">Abrir en una pestaña nueva ↗</a> · ¿Qué principio se viola?</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Una clase calcula impuestos, genera el PDF de la factura y la envía por correo. ¿Qué principio viola más claramente?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Responsabilidad única</li><li class="">Liskov</li><li class="">Segregación de interfaces</li><li class="">Ninguno</li></ol><p class="fragment porque">Tiene tres razones para cambiar.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Agregar un nuevo algoritmo al Capstone solo requiere crear una clase que implemente <code>SortAlgorithm</code>. Eso es…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Abierto/cerrado</li><li class="">Inversión de dependencias</li><li class="">Creador</li><li class="">Liskov</li></ol><p class="fragment porque">Se extiende sin modificar el código existente.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: separar responsabilidades</h2><p class="tenue">Partir la clase <code>Operacion</code> que hace de todo.</p><ol><li class="fragment">Listar lo que hace <code>Operacion</code>: leer parámetros, crear unidades, ordenar, despachar, imprimir.</li><li class="fragment">Separar <code>Parametros</code>, <code>FabricaUnidades</code>, <code>Despachador</code> y <code>Reporte</code> (SRP).</li><li class="fragment">Agregar un nuevo algoritmo sin tocar <code>Despachador</code> (OCP).</li><li class="fragment">Discutir LSP: ¿un <code>Dron</code> que no puede <code>moverA</code> por tierra rompe el contrato de <code>Unidad</code>?</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: separar responsabilidades</h3><pre><code data-trim data-noescape class="language-java">// Antes: una clase sabe de todo
+class Operacion { void ejecutar(String[] args) { /* 150 líneas */ } }
+
+// Después: cada clase tiene una razón para cambiar
+class Parametros   { static Map&lt;String,String&gt; leer(String[] args) { ... } }
+class Despachador  { void asignar(List&lt;Emergencia&gt; e, List&lt;Unidad&gt; u) { ... } }
+class Reporte      { static void imprimir(Despachador d) { ... } }</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Aplicar SRP y OCP</h2><ol><li>Resuelve los ejercicios de SRP y OCP de la semana.</li><li>Para cada clase que separes, escribe en una línea su única responsabilidad.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Diagnóstico SOLID del Capstone</h2><ol><li>Lista las responsabilidades de tu clase <code>Troops</code>.</li><li>Elige UNA para extraer a su propia clase esta semana.</li></ol><p class="kiss"><b>KISS:</b> Extrae solo lo que te duele cambiar. Tres clases claras valen más que diez interfaces vacías.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>S, O y L</b>?</p><p class="tenue">Próxima sesión: jueves 25 de febrero — I, D, GRASP y CUPID</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

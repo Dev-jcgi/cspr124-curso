@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S6 · martes 9 de febrero · Map</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 6</h1><h2>Map y Streams</h2><p class="sesion">Sesión 1 · martes 9 de febrero de 2027</p><p class="tema">Map</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Contar, agrupar y buscar con <code>Map</code>.</li><li class="fragment">Escribir pipelines con streams: <code>filter</code>, <code>map</code>, <code>sorted</code>, <code>collect</code>.</li><li class="fragment">Agrupar y resumir con <code>Collectors</code>.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Mapas en todas partes</h2><p>Un JSON es, en esencia, un mapa de claves a valores; las cachés, los índices de un buscador y los contadores de 'me gusta' también. <code>Map</code> es probablemente la estructura que más usarás en tu vida profesional.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1><code>Map&lt;K, V&gt;</code></h1>
+<pre><code data-trim class="language-java">Map&lt;String, Integer&gt; stock = new HashMap&lt;&gt;();
+stock.put(&quot;pan&quot;, 10);
+stock.get(&quot;pan&quot;);                       // 10
+stock.get(&quot;leche&quot;);                     // null
+stock.getOrDefault(&quot;leche&quot;, 0);         // 0
+stock.containsKey(&quot;pan&quot;);               // true
+stock.remove(&quot;pan&quot;);
+for (Map.Entry&lt;String, Integer&gt; e : stock.entrySet()) { e.getKey(); e.getValue(); }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Implementación</th>
+<th>Orden de las claves</th>
+<th>Costo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HashMap</code></td>
+<td>Ninguno</td>
+<td>O(1) promedio</td>
+</tr>
+<tr>
+<td><code>LinkedHashMap</code></td>
+<td>Inserción</td>
+<td>O(1) promedio</td>
+</tr>
+<tr>
+<td><code>TreeMap</code></td>
+<td>Ordenadas</td>
+<td>O(log n)</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Patrones útiles</h3>
+<pre><code data-trim class="language-java">conteo.merge(palabra, 1, Integer::sum);                          // contar
+porCurso.computeIfAbsent(curso, k -&gt; new ArrayList&lt;&gt;()).add(alumno); // agrupar en listas
+</code></pre>
+<blockquote>
+<p>Las <strong>claves</strong> deben tener <code>equals</code>/<code>hashCode</code> correctos (Semana 5) y conviene que sean <strong>inmutables</strong>.</p>
+</blockquote></section></section>
+<section data-bloque="Teoría · 40 min" class="" ><h2>Patrones típicos con <code>Map</code></h2>
+<pre><code data-trim class="language-java">// contar
+conteo.merge(palabra, 1, Integer::sum);
+
+// agrupar
+porTipo.computeIfAbsent(tipo, k -&gt; new ArrayList&lt;&gt;()).add(unidad);
+
+// leer con valor por defecto
+int tamano = Integer.parseInt(params.getOrDefault(&quot;mapa&quot;, &quot;8&quot;));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Implementación</th>
+<th>Orden al recorrer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HashMap</code></td>
+<td>Sin orden garantizado</td>
+</tr>
+<tr>
+<td><code>LinkedHashMap</code></td>
+<td>Orden de inserción</td>
+</tr>
+<tr>
+<td><code>TreeMap</code></td>
+<td>Orden de las claves</td>
+</tr>
+</tbody>
+</table></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Contar con Map</h3><iframe class="simframe" data-src="../simuladores/map-conteo.html" title="Contar con Map"></iframe><p class="enlace"><a href="../simuladores/map-conteo.html" target="_blank">Abrir en una pestaña nueva ↗</a> · merge, getOrDefault y el orden de HashMap, LinkedHashMap y TreeMap.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué devuelve <code>map.get(k)</code> en un <code>HashMap</code> si la clave no existe?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">null</li><li class="">0</li><li class="">Lanza excepción</li><li class="">Una lista vacía</li></ol><p class="fragment porque">Por eso existe <code>getOrDefault</code>.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué hace <code>conteo.merge(p, 1, Integer::sum)</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Pone 1 si p no existe; si existe, suma 1</li><li class="">Siempre pone 1</li><li class="">Une dos mapas</li><li class="">Ordena las claves</li></ol><p class="fragment porque"><code>merge</code> combina el valor existente con el nuevo usando la función.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: leer parámetros <code>clave=valor</code></h2><p class="tenue">Convertir los argumentos de la línea de comandos en un <code>Map</code>.</p><ol><li class="fragment">Recorrer <code>args</code> y separar cada uno por el primer <code>=</code>.</li><li class="fragment">Guardar en <code>Map&lt;String, String&gt;</code>; argumentos sin <code>=</code> → excepción propia.</li><li class="fragment">Usar <code>getOrDefault</code> para el tamaño del mapa.</li><li class="fragment">Contar unidades por tipo con <code>merge</code> a partir de <code>unidades=G2,P1,K1</code>.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: leer parámetros <code>clave=valor</code></h3><pre><code data-trim data-noescape class="language-java">static Map&lt;String, String&gt; leer(String[] args) throws ParametroInvalidoException {
+    Map&lt;String, String&gt; params = new LinkedHashMap&lt;&gt;();
+    for (String arg : args) {
+        int i = arg.indexOf(&#x27;=&#x27;);
+        if (i &lt;= 0) throw new ParametroInvalidoException(arg, &quot;&quot;);
+        params.put(arg.substring(0, i), arg.substring(i + 1));
+    }
+    return params;
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Contar y agrupar con Map</h2><ol><li>Resuelve los ejercicios de <code>Map</code> de la semana.</li><li>Cuenta las palabras de un texto e imprime las 3 más frecuentes.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Parámetros con Map</h2><ol><li>Lee <code>a</code>, <code>t</code>, <code>o</code>, <code>u</code> y <code>f</code> a un <code>Map</code> en vez de depender de la posición del argumento.</li><li><code>f</code> vale 10 si no viene.</li></ol><p class="kiss"><b>KISS:</b> Un <code>Map&lt;String,String&gt;</code> y un método por parámetro. Nada de librerías de línea de comandos.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Map</b>?</p><p class="tenue">Próxima sesión: jueves 11 de febrero — Streams</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S2 · jueves 14 de enero · Polimorfismo y excepciones</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 2</h1><h2>UML, herencia, polimorfismo y excepciones</h2><p class="sesion">Sesión 2 · jueves 14 de enero de 2027</p><p class="tema">Polimorfismo y excepciones</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>UML y herencia</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">En Mermaid, ¿qué flecha representa que <code>Circulo</code> hereda de <code>Figura</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta"><code>Figura &lt;|-- Circulo</code></li><li class=""><code>Figura *-- Circulo</code></li><li class=""><code>Figura o-- Circulo</code></li><li class=""><code>Figura --&gt; Circulo</code></li></ol><p class="fragment porque"><code>&lt;|--</code> es generalización/herencia; <code>*--</code> composición, <code>o--</code> agregación, <code>--&gt;</code> asociación.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>El error de los mil millones</h2><p>Tony Hoare, creador de la referencia nula, la llamó en 2009 <em>"mi error de mil millones de dólares"</em>. Desde Java 14 los <code>NullPointerException</code> dicen <strong>qué</strong> variable era <code>null</code>. Validar parámetros y lanzar excepciones claras ahorra horas de depuración.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Polimorfismo</h1>
+<p>Una variable del tipo padre puede apuntar a cualquier subclase; el método que se ejecuta lo decide el <strong>objeto real</strong> en tiempo de ejecución (<em>enlace dinámico</em>).</p>
+<pre><code data-trim class="language-java">List&lt;Empleado&gt; planilla = List.of(new Empleado(&quot;Ana&quot;, 5000), new Gerente(&quot;Luis&quot;, 8000, 1500));
+for (Empleado e : planilla) {
+    System.out.println(e.getNombre() + &quot;: &quot; + e.sueldoMensual());   // cada uno a su manera
+}
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3>Sobrescritura vs. sobrecarga</h3>
+<table>
+<thead>
+<tr>
+<th>Sobrescritura (<em>override</em>)</th>
+<th>Sobrecarga (<em>overload</em>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Misma firma en la subclase</td>
+<td>Mismo nombre, <strong>distintos parámetros</strong></td>
+</tr>
+<tr>
+<td>Se decide en ejecución</td>
+<td>Se decide al compilar</td>
+</tr>
+</tbody>
+</table>
+<h3><code>instanceof</code> con patrón (Java 16+)</h3>
+<pre><code data-trim class="language-java">if (e instanceof Gerente g) {
+    System.out.println(&quot;Bono: &quot; + g.getBono());
+}
+</code></pre>
+<p>Si necesitas muchos <code>instanceof</code>, probablemente falta un método polimórfico.</p></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Excepciones</h1>
+<pre><code>Throwable
+├── Error                      (fallas de la JVM: no se capturan)
+└── Exception                  (checked: el compilador obliga a manejarlas)
+    └── RuntimeException       (unchecked: errores de programación)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Checked</th>
+<th>Unchecked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IOException</code>, excepciones de negocio recuperables</td>
+<td><code>IllegalArgumentException</code>, <code>NullPointerException</code>, <code>NumberFormatException</code></td>
+</tr>
+<tr>
+<td>Hay que declararlas con <code>throws</code> o capturarlas</td>
+<td>No es obligatorio</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 30 min" class="" ><h3>Capturar</h3>
+<pre><code data-trim class="language-java">try {
+    int n = Integer.parseInt(texto);
+} catch (NumberFormatException e) {
+    System.out.println(&quot;Invalid number: &quot; + texto);
+} finally {
+    // se ejecuta siempre
+}
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3>Crear tu propia excepción</h3>
+<pre><code data-trim class="language-java">public class SaldoInsuficienteException extends Exception {
+    public SaldoInsuficienteException(double faltante) {
+        super(&quot;Faltan &quot; + faltante);
+    }
+}
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3>Buenas prácticas</h3>
+<ul>
+<li>Captura la excepción <strong>más específica</strong> posible; nunca un <code>catch (Exception e) {}</code> vacío.</li>
+<li>Lanza temprano (valida en el constructor), captura donde puedas <strong>hacer algo útil</strong>.</li>
+<li>En el Capstone, un parámetro inválido <strong>no debe romper</strong> el programa: se captura y se informa.</li>
+</ul></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: ¿Qué método se ejecuta?</h3><iframe class="simframe" data-src="../simuladores/despacho-dinamico.html" title="¿Qué método se ejecuta?"></iframe><p class="enlace"><a href="../simuladores/despacho-dinamico.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Tipo declarado vs objeto real: polimorfismo.</p></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Excepciones y pila de llamadas</h3><iframe class="simframe" data-src="../simuladores/excepciones-pila.html" title="Excepciones y pila de llamadas"></iframe><p class="enlace"><a href="../simuladores/excepciones-pila.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Quién atrapa la excepción y cuándo corre el finally.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta"><code>Empleado e = new Gerente(...); e.sueldoMensual();</code> ejecuta…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">La versión de Gerente</li><li class="">La versión de Empleado</li><li class="">Error de compilación</li><li class="">Ambas</li></ol><p class="fragment porque">Enlace dinámico: decide el tipo real del objeto.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son unchecked? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">NumberFormatException</li><li class="fragment highlight-green correcta">IllegalArgumentException</li><li class="">IOException</li><li class="fragment highlight-green correcta">NullPointerException</li></ol><p class="fragment porque">IOException es checked: hay que declararla o capturarla.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Dónde debe ir <code>super(...)</code> en un constructor?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">En la primera línea</li><li class="">En cualquier lugar</li><li class="">Al final</li><li class="">Solo en clases abstractas</li></ol><p class="fragment porque">La parte del padre se construye antes que la del hijo.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: polimorfismo y una excepción propia</h2><p class="tenue">Recorrer una lista de unidades sin preguntar su tipo y validar la entrada.</p><ol><li class="fragment">Guardar unidades distintas en <code>List&lt;Unidad&gt;</code> y llamar a <code>velocidad()</code> en un <code>for</code>.</li><li class="fragment">Mostrar que no hace falta <code>instanceof</code>: cada objeto sabe qué hacer.</li><li class="fragment">Crear <code>ParametroInvalidoException extends Exception</code> con un mensaje útil.</li><li class="fragment">Lanzarla al leer un tamaño de mapa negativo y capturarla en <code>main</code>.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: polimorfismo y una excepción propia</h3><pre><code data-trim data-noescape class="language-java">public class ParametroInvalidoException extends Exception {
+    public ParametroInvalidoException(String parametro, String valor) {
+        super(&quot;Parámetro inválido: &quot; + parametro + &quot;=&quot; + valor);
+    }
+}
+
+static int leerTamano(String valor) throws ParametroInvalidoException {
+    try {
+        int n = Integer.parseInt(valor);
+        if (n &lt; 4) throw new ParametroInvalidoException(&quot;mapa&quot;, valor);
+        return n;
+    } catch (NumberFormatException e) {
+        throw new ParametroInvalidoException(&quot;mapa&quot;, valor);
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Polimorfismo y excepciones con pruebas</h2><ol><li>Completa los ejercicios de polimorfismo y excepciones de la semana.</li><li>Agrega una excepción propia y una prueba que verifique que se lanza.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>¿Qué puede salir mal?</h2><ol><li>Lista 5 entradas inválidas posibles del Capstone (algoritmo desconocido, número negativo...).</li><li>Para cada una, escribe qué debe mostrar el programa según el README.</li><li>Crea el paquete <code>exception</code> con tu primera excepción propia (vacía por ahora).</li></ol><p class="kiss"><b>KISS:</b> Una clase base y cinco subclases pequeñas. Nada de interfaces 'por si acaso' todavía.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.2: modelar un sistema con 5 o más clases, menú con Scanner y diagrama de clases</td></tr><tr><td>Hito del Capstone</td><td>UML del modelo</td></tr><tr><td>Entregable</td><td><code>docs/uml.md</code> con la jerarquía de tropas en Mermaid y la lista de entradas inválidas.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Polimorfismo y excepciones</b>?</p><p class="tenue">Próxima sesión: martes 19 de enero — Encapsulación, abstractas e interfaces</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

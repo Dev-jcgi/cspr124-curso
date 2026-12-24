@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · ArrayList por dentro</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #arr { display: flex; flex-wrap: wrap; gap: 2px; min-height: 44px; }
+  .caja { min-width: 34px; }
+  .caja.movida { border-color: var(--aviso); }
+  #costo { display: flex; align-items: flex-end; gap: 2px; height: 90px; border-bottom: 1px solid var(--borde); }
+  #costo i { width: 9px; background: var(--acento); display: block; }
+  #costo i.caro { background: var(--mal); }
+  .num { font-size: 1.4rem; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>ArrayList por dentro</h1>
+<p class="sub">Un <code>ArrayList</code> guarda los elementos en un arreglo. Cuando se llena, crea uno <b>50 % más grande</b> y copia todo. Insertar al inicio obliga a desplazar a todos.</p>
+<div class="controles">
+  <button id="aFin" class="prim">add(x)</button>
+  <button id="aIni">add(0, x)</button>
+  <button id="rFin">remove(size-1)</button>
+  <button id="rIni">remove(0)</button>
+  <button id="a20">20 × add(x)</button>
+  <button id="get">get(i) al azar</button>
+  <label><input type="checkbox" id="cap100"> <code>new ArrayList&lt;&gt;(100)</code></label>
+  <button id="reset" class="peligro">Reiniciar</button>
+</div>
+<div class="panel">
+  <h2>Arreglo interno <span class="tenue" id="info"></span></h2>
+  <div id="arr"></div>
+</div>
+<div class="fila" style="margin-top:12px">
+  <div class="col panel">
+    <h2>Contadores</h2>
+    <table>
+      <tr><th>size()</th><td class="num" id="cSize">0</td></tr>
+      <tr><th>capacidad</th><td class="num" id="cCap">0</td></tr>
+      <tr><th>elementos copiados al crecer</th><td class="num" id="cCop">0</td></tr>
+      <tr><th>elementos desplazados</th><td class="num" id="cDes">0</td></tr>
+      <tr><th>crecimientos</th><td class="num" id="cCre">0</td></tr>
+    </table>
+  </div>
+  <div class="col panel">
+    <h2>Costo de cada operación (elementos movidos)</h2>
+    <div id="costo"></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<p class="pie">Basado en OpenJDK: capacidad inicial 10 en el primer <code>add</code>; nueva capacidad = vieja + vieja/2. Agregar al final cuesta poco <i>en promedio</i>; agregar al inicio siempre cuesta <i>n</i>.</p>
+<script>
+let a, cap, sig, cop, des, cre, costos, marcadas;
+const $ = id => document.getElementById(id);
+function reset() {
+  a = []; cap = $('cap100').checked ? 100 : 0; sig = 1; cop = des = cre = 0; costos = []; marcadas = { nueva: -1, movidas: [] };
+  $('log').innerHTML = ''; render();
+}
+function log(t) { const d = document.createElement('div'); d.innerHTML = t; $('log').prepend(d); }
+function asegurar() {
+  if (a.length < cap) return 0;
+  const vieja = cap; cap = cap === 0 ? 10 : cap + (cap >> 1); cre++; cop += a.length;
+  log(`<span class="aviso">Lleno: nuevo arreglo de ${cap} y se copian ${a.length} elementos (${vieja} → ${cap})</span>`);
+  return a.length;
+}
+function add(fin) {
+  const c = asegurar(); const x = sig++;
+  if (fin) { a.push(x); marcadas = { nueva: a.length - 1, movidas: [] }; costos.push(c); log(`<code>add(${x})</code> → costo ${c}`); }
+  else { const d = a.length; des += d; a.unshift(x); marcadas = { nueva: 0, movidas: a.map((_, i) => i).slice(1) }; costos.push(c + d); log(`<code>add(0, ${x})</code> → se desplazan ${d}`); }
+}
+function quitar(fin) {
+  if (!a.length) { log('<span class="mal">IndexOutOfBoundsException: la lista está vacía</span>'); return; }
+  if (fin) { const x = a.pop(); costos.push(0); marcadas = { nueva: -1, movidas: [] }; log(`<code>remove(${a.length})</code> → ${x}, costo 0`); }
+  else { const x = a.shift(); des += a.length; costos.push(a.length); marcadas = { nueva: -1, movidas: a.map((_, i) => i) }; log(`<code>remove(0)</code> → ${x}, se desplazan ${a.length}`); }
+}
+$('aFin').onclick = () => { add(true); render(); };
+$('aIni').onclick = () => { add(false); render(); };
+$('rFin').onclick = () => { quitar(true); render(); };
+$('rIni').onclick = () => { quitar(false); render(); };
+$('a20').onclick = () => { for (let k = 0; k < 20; k++) add(true); render(); };
+$('get').onclick = () => {
+  if (!a.length) return log('<span class="mal">lista vacía</span>');
+  const i = Math.floor(Math.random() * a.length); marcadas = { nueva: i, movidas: [] }; costos.push(0);
+  log(`<code>get(${i})</code> → ${a[i]}: acceso directo por índice, costo 0`); render();
+};
+$('reset').onclick = reset; $('cap100').onchange = reset;
+function render() {
+  let h = '';
+  const mostrar = Math.min(cap, 120);
+  for (let i = 0; i < mostrar; i++) {
+    const cls = i >= a.length ? 'vacia' : i === marcadas.nueva ? 'nueva' : marcadas.movidas.includes(i) ? 'movida' : '';
+    h += `<span class="caja ${cls}" title="índice ${i}">${i < a.length ? a[i] : ''}</span>`;
+  }
+  if (cap > mostrar) h += `<span class="tenue">… (+${cap - mostrar} vacías)</span>`;
+  $('arr').innerHTML = h || '<span class="tenue">capacidad 0: el arreglo se crea en el primer add</span>';
+  $('info').textContent = `· ${a.length} usados de ${cap}`;
+  $('cSize').textContent = a.length; $('cCap').textContent = cap; $('cCop').textContent = cop; $('cDes').textContent = des; $('cCre').textContent = cre;
+  const ult = costos.slice(-60); const max = Math.max(10, ...ult);
+  $('costo').innerHTML = ult.map(c => `<i class="${c >= 10 ? 'caro' : ''}" style="height:${Math.max(2, c / max * 88)}px" title="${c}"></i>`).join('');
+}
+reset();
+</script>
+</body>
+</html>

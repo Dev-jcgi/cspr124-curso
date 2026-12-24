@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 · martes 19 de enero · Encapsulación, abstractas e interfaces</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 3</h1><h2>Encapsulación, clases abstractas, interfaces, paquetes y enum</h2><p class="sesion">Sesión 1 · martes 19 de enero de 2027</p><p class="tema">Encapsulación, abstractas e interfaces</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Proteger el estado con encapsulación e invariantes.</li><li class="fragment">Elegir entre clase abstracta e interfaz.</li><li class="fragment">Organizar el código en paquetes y controlar la visibilidad.</li><li class="fragment">Modelar conjuntos cerrados de valores con <code>enum</code>.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Contratos en el mundo real</h2><p>Las interfaces son contratos: <code>java.util.List</code> lo cumplen <code>ArrayList</code> y <code>LinkedList</code>; <code>Comparable</code> lo cumplen <code>String</code>, <code>Integer</code> y <code>LocalDate</code>. Programar contra la interfaz permite cambiar la implementación sin romper a quien la usa.</p></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Java moderno: <code>sealed</code></h2><p>Desde Java 17 una clase o interfaz <code>sealed</code> declara <strong>qué</strong> clases pueden extenderla: <code>sealed abstract class Unidad permits Guia, Perro, Dron</code>. Útil cuando la jerarquía es cerrada.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Encapsulación</h1>
+<p>Encapsular no es "poner getters y setters a todo". Es <strong>esconder el estado</strong> y exponer solo operaciones que mantienen el objeto <strong>válido</strong> (sus <em>invariantes</em>).</p>
+<pre><code data-trim class="language-java">public class Termostato {
+    private static final double MIN = 10, MAX = 30;
+    private double objetivo = 20;
+
+    public void subir(double grados) {
+        objetivo = Math.min(MAX, objetivo + grados);   // nunca supera el máximo
+    }
+}
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Encapsulación (cont.)</h3><table>
+<thead>
+<tr>
+<th>Modificador</th>
+<th>Clase</th>
+<th>Paquete</th>
+<th>Subclase</th>
+<th>Todos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>private</code></td>
+<td>✔</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><em>(sin modificador)</em></td>
+<td>✔</td>
+<td>✔</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>protected</code></td>
+<td>✔</td>
+<td>✔</td>
+<td>✔</td>
+<td></td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>✔</td>
+<td>✔</td>
+<td>✔</td>
+<td>✔</td>
+</tr>
+</tbody>
+</table>
+<h3>Señales de mala encapsulación</h3>
+<ul>
+<li>Atributos <code>public</code> o <em>setters</em> que aceptan cualquier valor.</li>
+<li>Un <em>getter</em> que devuelve una lista interna que el llamador puede modificar → devuelve <code>List.copyOf(lista)</code> o <code>Collections.unmodifiableList(lista)</code>.</li>
+<li>Otra clase hace cálculos con tus datos que deberías hacer tú (<em>Tell, don't ask</em>).</li>
+</ul></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Clases abstractas e interfaces</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Clase abstracta</th>
+<th>Interfaz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relación</td>
+<td><em>es un</em> (comparte identidad)</td>
+<td><em>puede hacer</em> (capacidad)</td>
+</tr>
+<tr>
+<td>Estado (atributos)</td>
+<td>Sí</td>
+<td>Solo constantes</td>
+</tr>
+<tr>
+<td>Constructores</td>
+<td>Sí</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Herencia múltiple</td>
+<td>No (una sola)</td>
+<td>Sí (<code>implements A, B</code>)</td>
+</tr>
+<tr>
+<td>Métodos con código</td>
+<td>Sí</td>
+<td><code>default</code> y <code>static</code></td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="denso" ><h3 class="cont">Clases abstractas e interfaces (cont.)</h3><pre><code data-trim class="language-java">public abstract class Vehiculo {
+    private final String placa;
+    protected Vehiculo(String placa) { this.placa = placa; }
+    public abstract int ruedas();                       // cada subclase decide
+    public String describir() { return placa + &quot; (&quot; + ruedas() + &quot; ruedas)&quot;; }   // plantilla común
+}
+
+public interface Electrico {
+    int autonomiaKm();
+    default boolean esUrbano() { return autonomiaKm() &lt; 200; }
+}
+
+public class Scooter extends Vehiculo implements Electrico { ... }
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3>¿Cuál uso?</h3>
+<ul>
+<li><strong>Interfaz</strong> por defecto: define un contrato (<code>SortAlgorithm</code>, <code>Comparable</code>).</li>
+<li><strong>Abstracta</strong> cuando hay <strong>estado o código común</strong> que todas las subclases comparten (<code>Troop</code>).</li>
+<li>Programa contra la interfaz: <code>SortAlgorithm alg = new BubbleSort();</code></li>
+</ul></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Encapsulación e invariantes</h3><iframe class="simframe" data-src="../simuladores/encapsulacion.html" title="Encapsulación e invariantes"></iframe><p class="enlace"><a href="../simuladores/encapsulacion.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Campos públicos vs métodos que protegen la regla.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuándo conviene una clase abstracta en lugar de una interfaz?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Cuando las subclases comparten estado o código común</li><li class="">Cuando quiero herencia múltiple</li><li class="">Siempre</li><li class="">Cuando no hay métodos</li></ol><p class="fragment porque">Las interfaces no tienen estado; para capacidades sin estado, interfaz.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Un <em>getter</em> devuelve directamente la <code>ArrayList</code> interna. ¿Qué problema hay?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">El llamador puede modificar el estado interno</li><li class="">No compila</li><li class="">Es más lento</li><li class="">Ninguno</li></ol><p class="fragment porque">Rompe la encapsulación: devuelve una copia o una vista no modificable.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: <code>Unidad</code> abstracta y la interfaz <code>Ordenador</code></h2><p class="tenue">Separar el qué (contrato) del cómo (implementación).</p><ol><li class="fragment">Convertir <code>Unidad</code> en <code>abstract</code> con <code>abstract int velocidad()</code>.</li><li class="fragment">Proteger la invariante: una posición nunca es <code>null</code> y está dentro del mapa.</li><li class="fragment">Declarar <code>interface Ordenador&lt;T&gt; { void ordenar(List&lt;T&gt; datos, Comparator&lt;T&gt; criterio); }</code>.</li><li class="fragment">Discutir: ¿por qué <code>Ordenador</code> es interfaz y <code>Unidad</code> clase abstracta?</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: <code>Unidad</code> abstracta y la interfaz <code>Ordenador</code></h3><pre><code data-trim data-noescape class="language-java">public abstract class Unidad {
+    private final String nombre;
+    private Posicion posicion;
+
+    protected Unidad(String nombre, Posicion inicio) {
+        this.nombre = Objects.requireNonNull(nombre);
+        moverA(inicio);
+    }
+
+    public final void moverA(Posicion destino) {
+        this.posicion = Objects.requireNonNull(destino, &quot;posición nula&quot;);
+    }
+
+    public abstract int velocidad();
+}
+
+public interface Ordenador&lt;T&gt; {
+    void ordenar(List&lt;T&gt; datos, Comparator&lt;T&gt; criterio);
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Encapsular y abstraer</h2><ol><li>Resuelve los ejercicios de encapsulación y clases abstractas de la semana.</li><li>En cada setter que dejes, escribe la regla que protege (o elimínalo).</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Esqueleto de paquetes</h2><ol><li>Crea <code>legion/src/model</code>, <code>legion/src/sort</code> y <code>legion/src/exception</code>.</li><li>Declara la clase base de tropas como <code>abstract</code> y la interfaz <code>SortAlgorithm</code> (solo la firma).</li><li>Compila aunque todavía no haga nada: <code>javac -d out $(find legion/src -name "*.java")</code>.</li></ol><p class="kiss"><b>KISS:</b> Archivos casi vacíos pero en su lugar: la estructura correcta desde el inicio evita mudanzas dolorosas.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Encapsulación, abstractas e interfaces</b>?</p><p class="tenue">Próxima sesión: jueves 21 de enero — Paquetes, visibilidad y enum</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

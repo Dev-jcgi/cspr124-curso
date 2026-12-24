@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 · jueves 21 de enero · Paquetes, visibilidad y enum</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 3</h1><h2>Encapsulación, clases abstractas, interfaces, paquetes y enum</h2><p class="sesion">Sesión 2 · jueves 21 de enero de 2027</p><p class="tema">Paquetes, visibilidad y enum</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Encapsulación, abstractas e interfaces</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">¿Cuándo conviene una clase abstracta en lugar de una interfaz?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Cuando las subclases comparten estado o código común</li><li class="">Cuando quiero herencia múltiple</li><li class="">Siempre</li><li class="">Cuando no hay métodos</li></ol><p class="fragment porque">Las interfaces no tienen estado; para capacidades sin estado, interfaz.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Enums en el JDK</h2><p><code>java.time.DayOfWeek</code> y <code>java.time.Month</code> son <code>enum</code>: tienen métodos (<code>plus</code>, <code>getDisplayName</code>) y no pueden tener valores inválidos. Un <code>enum</code> con <code>switch</code> exhaustivo hace que el compilador te avise si olvidas un caso.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Paquetes</h1>
+<p>Un paquete agrupa clases relacionadas y define un <strong>espacio de nombres</strong>. La carpeta debe coincidir con el paquete:</p>
+<pre><code>legion/src/
+├── Troops.java                 (paquete por defecto: el main)
+├── sort/
+│   ├── SortAlgorithm.java      package sort;
+│   └── BubbleSort.java         package sort;
+├── model/
+│   └── Troop.java              package model;
+└── exception/
+    └── InvalidParameterException.java   package exception;
+</code></pre>
+<pre><code data-trim class="language-java">package sort;
+
+public class BubbleSort implements SortAlgorithm { ... }
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Paquetes (cont.)</h3><pre><code data-trim class="language-java">import sort.SortAlgorithm;
+import sort.BubbleSort;
+</code></pre>
+<p>Compilar todo el árbol desde la raíz de fuentes:</p>
+<pre><code data-trim class="language-bash">cd legion/src
+javac -d ../../out $(find . -name '*.java')
+java -cp ../../out Troops a=b t=n o=n u=1,1,2,3,5
+</code></pre>
+<blockquote>
+<p>Con paquetes aparece el sentido de la visibilidad <strong>sin modificador</strong>: solo la ven las clases del mismo paquete.</p>
+</blockquote></section></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Enum</h1>
+<p>Un <code>enum</code> es una clase con un <strong>conjunto cerrado de instancias</strong>. Puede tener atributos, constructor y métodos.</p></section><section data-bloque="Teoría · 30 min" class="denso" ><h3 class="cont">Enum (cont.)</h3><pre><code data-trim class="language-java">public enum Rango {
+    SOLDADO('s', 1), CABO('c', 2), SARGENTO('g', 3), COMANDANTE('C', 4);
+
+    private final char simbolo;
+    private final int poder;
+
+    Rango(char simbolo, int poder) { this.simbolo = simbolo; this.poder = poder; }
+
+    public char simbolo() { return simbolo; }
+    public int poder() { return poder; }
+
+    public static Rango desdeSimbolo(char c) {
+        for (Rango r : values()) if (r.simbolo == c) return r;
+        throw new IllegalArgumentException(&quot;Rango desconocido: &quot; + c);
+    }
+}
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Enum (cont.)</h3><ul>
+<li><code>values()</code>, <code>valueOf("CABO")</code>, <code>ordinal()</code>, <code>name()</code> vienen gratis.</li>
+<li>Se comparan con <code>==</code> y funcionan en <code>switch</code>.</li>
+<li>Úsalos en lugar de "números mágicos" o <code>String</code>s: <code>Rango.CABO</code> no admite errores de tipeo.</li>
+</ul></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Modificadores de acceso</h3><iframe class="simframe" data-src="../simuladores/visibilidad.html" title="Modificadores de acceso"></iframe><p class="enlace"><a href="../simuladores/visibilidad.html" target="_blank">Abrir en una pestaña nueva ↗</a> · public, protected, de paquete y private.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué visibilidad tiene un miembro sin modificador?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Solo dentro del mismo paquete</li><li class="">Pública</li><li class="">Privada</li><li class="">Protegida</li></ol><p class="fragment porque">Es la visibilidad <em>package-private</em>.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son ciertas sobre <code>enum</code>? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Puede tener constructor y atributos</li><li class="fragment highlight-green correcta">Sus constantes se comparan con ==</li><li class="">Se pueden crear instancias con new</li><li class="fragment highlight-green correcta">Funciona en switch</li></ol><p class="fragment porque">Las instancias de un enum son fijas: no se usa <code>new</code>.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">La clase <code>sort/BubbleSort.java</code> debe empezar con…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta"><code>package sort;</code></li><li class=""><code>import sort;</code></li><li class=""><code>package BubbleSort;</code></li><li class="">Nada</li></ol><p class="fragment porque">La declaración de paquete coincide con la carpeta.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: paquetes y <code>enum TipoEmergencia</code></h2><p class="tenue">Ordenar el proyecto y reemplazar números mágicos por enums.</p><ol><li class="fragment">Mover clases a <code>rescate.modelo</code>, <code>rescate.orden</code> y <code>rescate.error</code>.</li><li class="fragment">Ver qué deja de compilar al cambiar <code>protected</code> por package-private.</li><li class="fragment">Crear <code>enum TipoEmergencia { CAIDA(3), HIPOTERMIA(4), PERDIDO(2), AVALANCHA(5) }</code> con su gravedad.</li><li class="fragment">Usar <code>switch</code> sobre el enum para elegir el símbolo de cada emergencia.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: paquetes y <code>enum TipoEmergencia</code></h3><pre><code data-trim data-noescape class="language-java">public enum TipoEmergencia {
+    PERDIDO(2), CAIDA(3), HIPOTERMIA(4), AVALANCHA(5);
+
+    private final int gravedad;
+    TipoEmergencia(int gravedad) { this.gravedad = gravedad; }
+    public int gravedad() { return gravedad; }
+
+    public char simbolo() {
+        return switch (this) {
+            case PERDIDO -&gt; &#x27;?&#x27;;
+            case CAIDA -&gt; &#x27;v&#x27;;
+            case HIPOTERMIA -&gt; &#x27;*&#x27;;
+            case AVALANCHA -&gt; &#x27;#&#x27;;
+        };
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Paquetes y enums</h2><ol><li>Resuelve los ejercicios de paquetes y enum de la semana.</li><li>Convierte al menos una constante 'mágica' de tus ejercicios anteriores en un enum.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>¿Dónde sirve un enum?</h2><ol><li>Identifica valores cerrados del Capstone (orientación, tipo de salida, tipos de tropa).</li><li>Modela al menos uno como <code>enum</code> en tu repositorio.</li></ol><p class="kiss"><b>KISS:</b> Archivos casi vacíos pero en su lugar: la estructura correcta desde el inicio evita mudanzas dolorosas.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.3: enums con atributos, objetos inmutables, clase abstracta e interfaces</td></tr><tr><td>Hito del Capstone</td><td>Esqueleto que compila</td></tr><tr><td>Entregable</td><td>Paquetes <code>model</code>, <code>sort</code>, <code>exception</code>; clase base abstracta; interfaz <code>SortAlgorithm</code>; <code>Troops.java</code> con un <code>main</code> vacío.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Paquetes, visibilidad y enum</b>?</p><p class="tenue">Próxima sesión: martes 26 de enero — Listas y genéricos</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

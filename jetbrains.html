@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JetBrains Academy · CSPR-124</title>
+<meta name="claude:search" content="Sitio del curso Programación 2 (CSPR-124): guía de GitHub Flow, avance del Capstone que se desbloquea por semana, simuladores interactivos y presentaciones reveal.js. Deslizador vertical a pantalla completa, tema oscuro.">
+<link rel="stylesheet" href="sitio/sitio.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">CSPR<span>-124</span></a><nav><a href="index.html" class="">Inicio</a><a href="github-flow.html" class="">GitHub Flow</a><a href="capstone.html" class="">Capstone</a><a href="simuladores.html" class="">Simuladores</a><a href="index.html#presentaciones" class="">Presentaciones</a><a href="index.html#recursos" class="">Recursos</a></nav><span class="fp" title="Ves todas las semanas desbloqueadas. Usa ?fp=0 o #fp-no para salir.">Modo practitioner</span></header>
+<main class="doc"><span class="etiqueta">IntelliJ IDEA</span><h1>Curso en JetBrains Academy</h1><p class="lead">El mismo contenido de las 10 semanas dentro de IntelliJ IDEA, con el plugin gratuito <b>JetBrains Academy</b>: teoría, preguntas de opción múltiple y ejercicios que se comprueban con pruebas JUnit al pulsar <b>Check</b>.</p><h2>Qué trae</h2>
+<table>
+<thead>
+<tr>
+<th>Por semana</th>
+<th>Tipo de tarea</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Teoría</td>
+<td><em>theory</em></td>
+<td>Las páginas de teoría de la semana y una tarea con los <strong>ejemplos ejecutables</strong></td>
+</tr>
+<tr>
+<td>Comprueba lo aprendido</td>
+<td><em>choice</em></td>
+<td>Las preguntas de la semana, con pista si fallas</td>
+</tr>
+<tr>
+<td>Práctica</td>
+<td><em>edu</em></td>
+<td>Los ejercicios de la semana; <strong>Check</strong> ejecuta las pruebas (JUnit 5) y muestra cuáles fallan</td>
+</tr>
+</tbody>
+</table>
+<p>Semanas 1 a 9 con práctica; la semana 10 es teoría y preguntas (la práctica es el Capstone). En total: 85 tareas de teoría, 51 preguntas y 9 prácticas. Java 17.</p>
+<h2>Cómo abrirlo (Faculty Practitioner)</h2>
+<ol>
+<li>Instala <strong>IntelliJ IDEA</strong> y, desde <em>Settings → Plugins → Marketplace</em>, el plugin gratuito <strong>JetBrains Academy</strong>.</li>
+<li>Descarga el curso (.zip), descomprímelo y abre la carpeta <code>curso/</code> con <em>File → Open</em>. El plugin reconoce <code>course-info.yaml</code> y abre el curso en modo autor.</li>
+<li>La primera vez IntelliJ descarga Gradle 8.10.2 y JUnit desde internet (está indicado en <code>gradle/wrapper/gradle-wrapper.properties</code> y <code>build.gradle.kts</code>).</li>
+<li>Para repartirlo a los estudiantes: menú del plugin → <strong>Create Course Archive</strong>. Cada estudiante lo abre desde la pantalla del plugin con la opción de abrir un curso desde disco.</li>
+</ol>
+<h2>Cómo se corrige</h2>
+<p>Cada práctica tiene <code>test/Pruebas.java</code> (las mismas pruebas del curso) y <code>test/PruebasTest.java</code>, que las ejecuta con JUnit 5. Si alguna falla, el plugin muestra la primera y la lista completa.</p>
+<blockquote>
+<p>El curso no incluye las soluciones. Antes de publicarlo, las pruebas se comprobaron fuera de IntelliJ (<code>_verificacion/verificar.sh</code>): el código inicial compila y falla, y la solución de referencia pasa. Falta probarlo dentro de IntelliJ con el plugin.</p>
+</blockquote><a class="boton" href="descargas/cspr124-jetbrains-academy.zip">Descargar el curso (.zip)</a></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+<script src="sitio/sitio.js"></script>
+</body>
+</html>

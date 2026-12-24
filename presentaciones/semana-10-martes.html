@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S10 · martes 9 de marzo · Integración, validaciones y pruebas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 10</h1><h2>Capstone: integración y presentación final</h2><p class="sesion">Sesión 1 · martes 9 de marzo de 2027</p><p class="tema">Integración, validaciones y pruebas</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Integrar validaciones, excepciones propias y medición de tiempo.</li><li class="fragment">Documentar con README y UML.</li><li class="fragment">Presentar y defender el diseño del proyecto.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>README-driven development</h2><p>Muchos proyectos de código abierto se evalúan primero por su README: qué hace, cómo se ejecuta y un ejemplo. Escribirlo bien es parte del trabajo profesional, no un trámite.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Capstone · <em>March of the Legion</em></h1>
+<p>Simulador de tropas por línea de comandos en Java. Integra todo el curso: POO (herencia, abstracción, encapsulación, polimorfismo), colecciones, <strong>algoritmos de ordenamiento propios</strong>, excepciones, código limpio, SOLID y patrones.</p>
+<h3>Estructura obligatoria</h3>
+<pre><code>legion/src/Troops.java          ← clase principal (paquete por defecto)
+legion/src/sort/                ← algoritmos: cada uno implementa sort.SortAlgorithm
+legion/src/model/               ← Troop (abstracta) y sus subclases
+legion/src/exception/           ← excepciones personalizadas
+docs/                           ← diagrama UML (opcional si está en el README)
+README.md                       ← documentación con diagrama de clases
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3>Parámetros</h3>
+<table>
+<thead>
+<tr>
+<th>Parámetro</th>
+<th>Valores</th>
+<th>Obligatorio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a</code></td>
+<td>Algoritmo: <code>b</code> Bubble, <code>i</code> Insertion, <code>s</code> Selection (y otros si implementas más)</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><code>t</code></td>
+<td>Tipo de salida: <code>n</code> números, <code>c</code> caracteres</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><code>o</code></td>
+<td>Orientación final: <code>n</code> norte, <code>s</code> sur, <code>e</code> este, <code>w</code> oeste</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><code>u</code></td>
+<td>Cantidad por tipo: Comandante, Médico, Tanque, Sniper, Infantería (ej. <code>1,1,2,3,5</code>)</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><code>f</code></td>
+<td>Tamaño del tablero N×N (por defecto <strong>10</strong>)</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Salida (formato exacto de la cabecera)</h3>
+<pre><code>Algorithm: [Bubble sort]
+Type: [Character]
+Orientation: [North]
+Troops: [12]
+Battlefield: [10 x 10]
+
+Initial Position:
+...
+Final Position:
+...
+</code></pre>
+<p>Si un parámetro es inválido, su línea muestra <code>[Invalid]</code> y el programa <strong>termina normalmente</strong>.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Etapas</h3>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Semana</th>
+<th>Requisitos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mid Capstone</td>
+<td>4</td>
+<td>1 algoritmo, tablero 6×6, posición inicial y final</td>
+</tr>
+<tr>
+<td>Avance</td>
+<td>7</td>
+<td>3 algoritmos, <code>o</code> y <code>f</code> funcionando</td>
+</tr>
+<tr>
+<td>Final</td>
+<td>10</td>
+<td>Validaciones completas, excepciones propias, medición de tiempo, README con UML</td>
+</tr>
+</tbody>
+</table></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Compilar y probar</h1>
+<p><code>probar.sh</code> compila <code>legion-capstone/legion/src</code> y ejecuta los casos que revisa el corrector automático. Ejecútalo cuando quieras:</p>
+<pre><code data-trim class="language-bash">bash probar.sh
+</code></pre>
+<p>Para un caso propio:</p>
+<pre><code data-trim class="language-bash">cd ~/workspace/legion-capstone
+javac -d out $(find legion/src -name '*.java')
+java -cp out Troops a=i t=c o=e u=1,1,2,3,5 f=8
+</code></pre></section><section data-bloque="Teoría · 40 min" class="denso" ><h3>Mientras desarrollas: GitHub Flow</h3>
+<p>Nunca hagas commits directamente en <code>main</code>. Cada funcionalidad (un algoritmo, el parser de parámetros, las excepciones…) va en su propia rama y entra a <code>main</code> por un <strong>Merge Request en GitLab</strong> (la plantilla se carga sola):</p>
+<pre><code data-trim class="language-bash">cd ~/workspace/legion-capstone
+git switch main &amp;&amp; git pull
+git switch -c feature/capstone-&lt;funcionalidad&gt;
+# ... commits pequeños: git commit -m &quot;feat(capstone): ...&quot;
+git push -u origin feature/capstone-&lt;funcionalidad&gt;
+# Merge Request en GitLab -&gt; revisión -&gt; cuando esté aprobado:
+git switch main &amp;&amp; git pull
+git merge --no-ff feature/capstone-&lt;funcionalidad&gt;
+git push
+git branch --merged main
+git push origin --delete feature/capstone-&lt;funcionalidad&gt;
+git branch -d feature/capstone-&lt;funcionalidad&gt;
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Compilar y probar (cont.)</h3><ul>
+<li>Prueba con <code>bash probar.sh</code> <strong>antes</strong> de abrir el Merge Request: los push a las ramas no se corrigen.</li>
+<li>Después de integrar a <code>main</code>, abre tu repositorio en GitHub → <strong>Releases</strong>: verás la tabla de las 10 pruebas con el detalle de los fallos.</li>
+<li>El PR <strong>Feedback</strong> de GitHub es donde el Faculty Practitioner comenta tu código línea por línea: no lo cierres ni lo fusiones.</li>
+<li>La guía completa está en <code>GITHUB_FLOW.md</code> de tu repositorio y en la Semana 1.</li>
+</ul></section></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Cómo se califica</h1>
+<h3>Parte automática (80 pts)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Prueba</th>
+<th>Pts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Compila</td>
+<td>10</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cabecera: algoritmo y tipo</td>
+<td>10</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cantidad de tropas y tablero</td>
+<td>10</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>f</code> por defecto = 10</td>
+<td>5</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Parámetros inválidos no rompen el programa</td>
+<td>10</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Parámetro inválido muestra <code>Invalid</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Algoritmos propios (sin <code>Collections.sort</code>/<code>Arrays.sort</code>)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Al menos 3 algoritmos (<code>implements SortAlgorithm</code>)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Excepciones personalizadas</td>
+<td>5</td>
+</tr>
+<tr>
+<td>10</td>
+<td>README con UML</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p>La misma corrección se ejecuta en dos lugares:
+- <strong>GitHub Actions</strong> (Classroom 50), cada vez que cambia <code>main</code>: es la nota oficial de la parte automática.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Parte manual (rúbrica de Canvas)</h3>
+<p>POO, código limpio, SOLID y patrones, documentación, historial de commits y presentación. Se revisa en el PR <strong>Feedback</strong> y en la defensa.</p></section></section>
+<section data-bloque="Teoría · 40 min" class="" ><h2>Lista de cierre (KISS)</h2>
+<ol>
+<li><strong>Compila</strong> desde cero con el comando del README.</li>
+<li><strong>Cabecera exacta</strong> para entradas válidas.</li>
+<li><strong><code>[Invalid]</code></strong> en la línea del parámetro inválido, sin excepciones sin capturar.</li>
+<li><strong>Excepciones propias</strong> en el paquete <code>exception</code>.</li>
+<li><strong>Tiempo medido</strong> del ordenamiento.</li>
+<li><strong>README con UML</strong> actualizado.</li>
+<li>Todo integrado en <code>main</code> antes de la fecha límite.</li>
+</ol></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Parámetros de línea de comandos</h3><iframe class="simframe" data-src="../simuladores/cli-parametros.html" title="Parámetros de línea de comandos"></iframe><p class="enlace"><a href="../simuladores/cli-parametros.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Validar clave=valor y ejecutar Rescate en la Cordillera.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Dónde está la nota oficial de la parte automática del Capstone?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">En el Release que genera GitHub Actions cada vez que cambia <code>main</code></li><li class="">Solo en Codio</li><li class="">En GitLab CI</li><li class="">La pone el estudiante en el README</li></ol><p class="fragment porque">Codio sirve para comprobarte; Classroom 50 registra la nota.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Tras configurar el doble push, ¿qué hace un <code>git push</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Sube a GitHub y a GitLab</li><li class="">Solo a GitHub</li><li class="">Solo a GitLab</li><li class="">Nada hasta hacer merge</li></ol><p class="fragment porque"><code>origin</code> tiene dos URLs de push.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: la versión final del proyecto de ejemplo</h2><p class="tenue">Ver un proyecto terminado de punta a punta (en otro dominio).</p><ol><li class="fragment">Ejecutar Rescate con parámetros válidos e inválidos y revisar la salida.</li><li class="fragment">Recorrer el diagrama de clases final y señalar cada principio y patrón usado.</li><li class="fragment">Mostrar cómo se probó cada validación.</li><li class="fragment">Discutir qué se simplificó a propósito (KISS).</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: la versión final del proyecto de ejemplo</h3><pre><code data-trim data-noescape class="language-bash">java -cp out rescate.Rescate alg=insercion mapa=8 unidades=G2,P1,K1,D1 emergencias=6 semilla=7
+java -cp out rescate.Rescate alg=rapido mapa=8 unidades=G2 emergencias=3
+# -&gt; Algoritmo: inválido (rapido). Opciones: burbuja, insercion, seleccion</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Cierre del Capstone</h2><ol><li>Recorre la lista de cierre y corrige lo que falte en ramas cortas.</li><li>Ejecuta <code>bash probar.sh</code> (o el comando del README) con entradas válidas e inválidas.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Último push a <code>main</code></h2><ol><li>Integra todo en <code>main</code> antes de la fecha límite.</li><li>Revisa la última Release de Classroom 50 y el estado del Merge Request en GitLab.</li></ol><p class="kiss"><b>KISS:</b> Termina lo que tienes antes de agregar extras. Un proyecto simple y completo gana a uno ambicioso a medias.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Integración, validaciones y pruebas</b>?</p><p class="tenue">Próxima sesión: miércoles 10 de marzo — Presentaciones finales</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

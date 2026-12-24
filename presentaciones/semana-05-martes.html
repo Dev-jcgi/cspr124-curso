@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S5 · martes 2 de febrero · Pilas y colas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 5</h1><h2>Pilas, colas, conjuntos y hashing</h2><p class="sesion">Sesión 1 · martes 2 de febrero de 2027</p><p class="tema">Pilas y colas</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Usar pilas (LIFO) y colas (FIFO) con <code>Deque</code>, <code>Queue</code> y <code>PriorityQueue</code>.</li><li class="fragment">Usar conjuntos para evitar repetidos.</li><li class="fragment">Respetar el contrato <code>equals</code>/<code>hashCode</code>.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Pilas y colas que usas todos los días</h2><p>El botón <strong>Atrás</strong> del navegador y el <strong>Deshacer</strong> de tu editor son pilas. La cola de impresión, los turnos de un banco y los sistemas de mensajería entre servicios (colas de mensajes) son <strong>FIFO</strong>. Cuando el orden depende de la urgencia, como en una sala de emergencias, se usa una <strong>cola de prioridad</strong>.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Pilas (LIFO: <em>last in, first out</em>)</h1>
+<pre><code data-trim class="language-java">Deque&lt;String&gt; pila = new ArrayDeque&lt;&gt;();
+pila.push(&quot;a&quot;);      // apila
+pila.push(&quot;b&quot;);
+pila.peek();         // &quot;b&quot; (mira sin sacar)
+pila.pop();          // &quot;b&quot; (saca)
+pila.isEmpty();
+</code></pre>
+<blockquote>
+<p>Usa <code>ArrayDeque</code> en vez de la clase antigua <code>Stack</code> (sincronizada y basada en <code>Vector</code>).</p>
+</blockquote></section><section data-bloque="Teoría · 40 min" class="" ><h3>Usos típicos</h3>
+<ul>
+<li><strong>Deshacer/rehacer</strong>: dos pilas; cada acción nueva va a <em>deshacer</em> y vacía <em>rehacer</em>.</li>
+<li><strong>Paréntesis balanceados</strong>: apilas los que abren y, al cerrar, el tope debe corresponder.</li>
+<li><strong>Evaluar expresiones</strong> y recorridos en profundidad (DFS).</li>
+<li>La <strong>pila de llamadas</strong> de la JVM: cada método llamado se apila; una recursión infinita produce <code>StackOverflowError</code>.</li>
+</ul></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Colas (FIFO: <em>first in, first out</em>)</h1>
+<pre><code data-trim class="language-java">Queue&lt;String&gt; cola = new ArrayDeque&lt;&gt;();
+cola.offer(&quot;Ana&quot;);     // encola (devuelve false si no puede)
+cola.offer(&quot;Luis&quot;);
+cola.peek();           // &quot;Ana&quot;
+cola.poll();           // &quot;Ana&quot; (null si está vacía)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Lanza excepción</th>
+<th>Devuelve valor especial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add</code>, <code>remove</code>, <code>element</code></td>
+<td><code>offer</code>, <code>poll</code>, <code>peek</code></td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Variantes</h3>
+<ul>
+<li><strong><code>Deque</code></strong>: inserta y saca por <strong>ambos</strong> extremos (<code>offerFirst</code>, <code>pollLast</code>…). Sirve como pila y como cola.</li>
+<li><strong><code>PriorityQueue</code></strong>: saca siempre el <strong>menor</strong> según orden natural o un <code>Comparator</code> (no es FIFO).</li>
+</ul>
+<pre><code data-trim class="language-java">PriorityQueue&lt;Tarea&gt; urgentes = new PriorityQueue&lt;&gt;(Comparator.comparingInt(Tarea::prioridad));
+</code></pre>
+<p>Usos: turnos de atención, recorridos por niveles (BFS), simulaciones, planificadores.</p></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Pila, cola y cola de prioridad</h3><iframe class="simframe" data-src="../simuladores/pila-cola.html" title="Pila, cola y cola de prioridad"></iframe><p class="enlace"><a href="../simuladores/pila-cola.html" target="_blank">Abrir en una pestaña nueva ↗</a> · LIFO, FIFO y montículo con las mismas emergencias.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Apilas 1, 2, 3 y luego haces <code>pop()</code> dos veces. ¿Qué queda en la pila?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">1</li><li class="">3</li><li class="">2, 3</li><li class="">Nada</li></ol><p class="fragment porque">LIFO: salen 3 y 2.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué devuelve <code>poll()</code> en una cola vacía?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">null</li><li class="">Lanza NoSuchElementException</li><li class="">0</li><li class="">Bloquea el programa</li></ol><p class="fragment porque"><code>poll</code>/<code>peek</code>/<code>offer</code> devuelven valores especiales; <code>remove</code>/<code>element</code> lanzan excepción.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: cola de emergencias y deshacer movimientos</h2><p class="tenue">Elegir la estructura según el orden en que se atienden los datos.</p><ol><li class="fragment">Atender emergencias en orden de llegada con <code>Queue&lt;Emergencia&gt; q = new ArrayDeque&lt;&gt;()</code>.</li><li class="fragment">Cambiar a <code>PriorityQueue</code> con un <code>Comparator</code> por gravedad: ¿qué cambia?</li><li class="fragment">Guardar cada movimiento de una unidad en <code>Deque&lt;Posicion&gt;</code> para poder deshacerlo.</li><li class="fragment">Mostrar <code>offer/poll/peek</code> vs <code>add/remove/element</code> con una cola vacía.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: cola de emergencias y deshacer movimientos</h3><pre><code data-trim data-noescape class="language-java">Queue&lt;Emergencia&gt; porGravedad = new PriorityQueue&lt;&gt;(
+        Comparator.comparingInt(Emergencia::gravedad).reversed());
+porGravedad.offer(new Emergencia(TipoEmergencia.PERDIDO, new Posicion(1, 2)));
+porGravedad.offer(new Emergencia(TipoEmergencia.AVALANCHA, new Posicion(5, 5)));
+Emergencia primera = porGravedad.poll();   // AVALANCHA
+
+Deque&lt;Posicion&gt; recorrido = new ArrayDeque&lt;&gt;();
+recorrido.push(unidad.getPosicion());
+unidad.moverA(nueva);
+unidad.moverA(recorrido.pop());            // deshacer</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Pilas y colas con pruebas</h2><ol><li>Resuelve los ejercicios de pila (paréntesis balanceados) y cola de la semana.</li><li>Simula una fila de 10 personas con <code>Queue</code> e imprime el orden de atención.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Validar la entrada</h2><ol><li>Verifica que la cantidad total de tropas quepa en el tablero.</li><li>Si no cabe, el programa debe terminar normalmente con un mensaje (sin excepción sin capturar).</li></ol><p class="kiss"><b>KISS:</b> Un <code>Set&lt;Posicion&gt;</code> resuelve los choques. No hace falta una estructura más compleja.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Pilas y colas</b>?</p><p class="tenue">Próxima sesión: jueves 4 de febrero — Conjuntos y hashing</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

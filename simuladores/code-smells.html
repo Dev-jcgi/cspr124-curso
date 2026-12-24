@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Caza de code smells</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #codigo .linea { cursor: pointer; display: block; }
+  #codigo .linea:hover { background: #1e293b; }
+  #codigo .linea.encontrada { background: #3f2d0a; outline: 1px solid var(--aviso); }
+  #codigo .linea.limpia { background: #0b2b1f; }
+  .hallazgo { border-left: 3px solid var(--aviso); padding: 4px 10px; margin: 6px 0; background: #111c33; }
+  .oculto { display: none; }
+</style>
+</head>
+<body>
+<h1>Caza de code smells</h1>
+<p class="sub">Este código funciona, pero huele mal. Haz clic en las líneas donde veas un problema. Hay <b id="total"></b> smells escondidos.</p>
+<div class="controles">
+  <select id="ej"></select>
+  <span id="punt" class="num"></span>
+  <button id="pista">Pista</button>
+  <button id="limpio" class="prim">Ver versión limpia</button>
+</div>
+<div class="fila">
+  <div class="col panel" style="flex:1.4 1 460px"><h2 id="titCod">Código</h2><pre id="codigo"></pre></div>
+  <div class="col panel"><h2>Hallazgos</h2><div id="hall"><span class="tenue">Todavía nada.</span></div><div id="msg" class="tenue"></div></div>
+</div>
+<script>
+const EJ = {
+  despacho: {
+    nombre: 'Despacho de emergencias',
+    codigo: `public class Op {
+    // lista
+    public List<Object[]> l = new ArrayList<>();
+
+    public void p(String[] a, boolean imprimir) {
+        int n = 8;
+        if (a.length > 1) n = Integer.parseInt(a[1]);
+        for (int i = 0; i < l.size(); i++) {
+            Object[] x = l.get(i);
+            if ((int) x[1] > 3) {
+                System.out.println("URGENTE " + x[0] + " en " + x[2] + "," + x[3]);
+            }
+        }
+        for (int i = 0; i < l.size(); i++) {
+            Object[] x = l.get(i);
+            if ((int) x[1] <= 3) {
+                System.out.println("normal " + x[0] + " en " + x[2] + "," + x[3]);
+            }
+        }
+        if (imprimir) { /* ... 40 líneas que dibujan el mapa ... */ }
+        // incrementa i
+    }
+}`,
+    smells: [
+      { l: [1], n: 'Nombre que no dice nada', d: '<code>Op</code> no revela su intención.', f: 'Renombrar a <code>Despachador</code>.' },
+      { l: [2, 21], n: 'Comentarios inútiles u obsoletos', d: '<code>// lista</code> repite el código; <code>// incrementa i</code> ni siquiera corresponde a nada.', f: 'Borrarlos. Comenta el <i>porqué</i>, no el <i>qué</i>.' },
+      { l: [3], n: 'Atributo público y obsesión por primitivos', d: '<code>Object[]</code> con posiciones mágicas (0 = tipo, 1 = gravedad…) y además <code>public</code>.', f: 'Crear <code>record Emergencia(TipoEmergencia tipo, Posicion posicion)</code> y una lista <code>private final</code>.' },
+      { l: [5, 20], n: 'Método que hace varias cosas + argumento bandera', d: '<code>p</code> lee parámetros, filtra, imprime y dibuja el mapa. El <code>boolean imprimir</code> es una segunda función escondida.', f: 'Extraer <code>imprimirPorUrgencia()</code> e <code>imprimirMapa()</code> en clases separadas.' },
+      { l: [6, 10, 16], n: 'Números mágicos', d: '¿Qué significan 8 y 3?', f: '<code>TAMANO_POR_DEFECTO = 8</code>, <code>GRAVEDAD_URGENTE = 3</code>.' },
+      { l: [7], n: 'Lectura de parámetros en el lugar equivocado', d: 'Usa la posición <code>a[1]</code> y no valida: un texto rompe el programa con <code>NumberFormatException</code>.', f: 'Leer los parámetros en <code>Parametros</code> con <code>clave=valor</code> y validar.' },
+      { l: [8, 9, 11, 14, 15, 17], n: 'Código duplicado', d: 'Los dos bucles son casi idénticos.', f: 'Un método <code>imprimir(String etiqueta, Emergencia e)</code> y dos filtros.' },
+    ],
+    limpio: `public class Despachador {
+    private static final int GRAVEDAD_URGENTE = 3;
+    private final List<Emergencia> emergencias = new ArrayList<>();
+
+    public void imprimirPorUrgencia() {
+        emergencias.stream().filter(this::esUrgente)
+                   .forEach(e -> imprimir("URGENTE", e));
+        emergencias.stream().filter(e -> !esUrgente(e))
+                   .forEach(e -> imprimir("normal", e));
+    }
+
+    private boolean esUrgente(Emergencia e) {
+        return e.gravedad() > GRAVEDAD_URGENTE;
+    }
+
+    private void imprimir(String etiqueta, Emergencia e) {
+        System.out.println(etiqueta + " " + e.tipo() + " en " + e.posicion());
+    }
+}
+// La lectura de parámetros vive en Parametros y el mapa en Reporte.`,
+  },
+  alquiler: {
+    nombre: 'Alquiler de equipo',
+    codigo: `public class Alquiler {
+    public double calc(String t, int d, boolean socio) {
+        double r = 0;
+        if (t.equals("carpa")) r = d * 12.5;
+        else if (t.equals("saco")) r = d * 6.0;
+        else if (t.equals("cocinilla")) r = d * 4.75;
+        if (socio == true) r = r - r * 0.15;
+        if (d > 7) r = r - r * 0.1;
+        // TODO: arreglar esto después
+        System.out.println("Total: " + r);
+        return r;
+    }
+
+    public double calcSinImprimir(String t, int d, boolean socio) {
+        double r = 0;
+        if (t.equals("carpa")) r = d * 12.5;
+        else if (t.equals("saco")) r = d * 6.0;
+        else if (t.equals("cocinilla")) r = d * 4.75;
+        if (socio == true) r = r - r * 0.15;
+        if (d > 7) r = r - r * 0.1;
+        return r;
+    }
+}`,
+    smells: [
+      { l: [2, 3], n: 'Nombres crípticos', d: '<code>calc</code>, <code>t</code>, <code>d</code>, <code>r</code>.', f: '<code>calcularPrecio(Equipo equipo, int dias, boolean esSocio)</code>, <code>precio</code>.' },
+      { l: [4, 5, 6], n: 'Cadena de if por tipo (switch disfrazado)', d: 'Cada equipo nuevo obliga a editar este método (viola abierto/cerrado).', f: 'Un <code>enum Equipo</code> con su <code>tarifaDiaria</code>.' },
+      { l: [7, 8], n: 'Números mágicos', d: '0.15, 7 y 0.1 sin nombre.', f: '<code>DESCUENTO_SOCIO</code>, <code>DIAS_LARGA_ESTADIA</code>, <code>DESCUENTO_LARGA_ESTADIA</code>.' },
+      { l: [9], n: 'Comentario TODO abandonado', d: 'No dice qué arreglar ni por qué.', f: 'Arreglarlo o crear un issue y borrar el comentario.' },
+      { l: [10], n: 'Efecto secundario escondido', d: 'Un método que “calcula” también imprime.', f: 'Calcular devuelve el valor; imprimir es responsabilidad de otro.' },
+      { l: [14, 15, 16, 17, 18, 19, 20], n: 'Código duplicado', d: '<code>calcSinImprimir</code> copia todo el cálculo.', f: 'Un solo método de cálculo; quien quiera imprimir, imprime el resultado.' },
+    ],
+    limpio: `public enum Equipo {
+    CARPA(12.5), SACO(6.0), COCINILLA(4.75);
+    private final double tarifaDiaria;
+    Equipo(double tarifaDiaria) { this.tarifaDiaria = tarifaDiaria; }
+    public double tarifaDiaria() { return tarifaDiaria; }
+}
+
+public class Alquiler {
+    private static final double DESCUENTO_SOCIO = 0.15;
+    private static final int DIAS_LARGA_ESTADIA = 7;
+    private static final double DESCUENTO_LARGA_ESTADIA = 0.10;
+
+    public double calcularPrecio(Equipo equipo, int dias, boolean esSocio) {
+        double precio = equipo.tarifaDiaria() * dias;
+        if (esSocio) precio *= 1 - DESCUENTO_SOCIO;
+        if (dias > DIAS_LARGA_ESTADIA) precio *= 1 - DESCUENTO_LARGA_ESTADIA;
+        return precio;
+    }
+}`,
+  },
+};
+const $ = id => document.getElementById(id);
+let ej, encontrados, verLimpio = false;
+for (const [k, e] of Object.entries(EJ)) $('ej').add(new Option(e.nombre, k));
+$('ej').onchange = () => cargar($('ej').value);
+function cargar(k) { ej = EJ[k]; encontrados = new Set(); verLimpio = false; $('limpio').textContent = 'Ver versión limpia'; $('msg').innerHTML = ''; render(); }
+function render() {
+  $('total').textContent = ej.smells.length;
+  $('punt').textContent = `${encontrados.size} / ${ej.smells.length}`;
+  $('titCod').textContent = verLimpio ? 'Versión limpia' : 'Código';
+  const lineas = (verLimpio ? ej.limpio : ej.codigo).split('\n');
+  const marcadas = new Set(); ej.smells.forEach((s, i) => { if (encontrados.has(i)) s.l.forEach(l => marcadas.add(l)); });
+  $('codigo').innerHTML = lineas.map((t, i) => `<span class="linea ${verLimpio ? 'limpia' : marcadas.has(i + 1) ? 'encontrada' : ''}" data-n="${i + 1}">${String(i + 1).padStart(2)}  ${t.replace(/&/g, '&amp;').replace(/</g, '&lt;') || ' '}</span>`).join('');
+  if (!verLimpio) $('codigo').querySelectorAll('.linea').forEach(el => el.onclick = () => clic(+el.dataset.n));
+  $('hall').innerHTML = [...encontrados].sort((a, b) => a - b).map(i => { const s = ej.smells[i];
+    return `<div class="hallazgo"><b>${s.n}</b> <span class="tenue">(línea ${s.l.join(', ')})</span><br>${s.d}<br><span class="ok">Refactor:</span> ${s.f}</div>`; }).join('') || '<span class="tenue">Todavía nada.</span>';
+}
+function clic(n) {
+  const i = ej.smells.findIndex(s => s.l.includes(n));
+  if (i < 0) { $('msg').innerHTML = `Línea ${n}: no es lo más importante aquí. Sigue buscando.`; return; }
+  if (encontrados.has(i)) { $('msg').innerHTML = 'Ese ya lo encontraste.'; return; }
+  encontrados.add(i); $('msg').innerHTML = encontrados.size === ej.smells.length ? '<span class="ok">¡Encontraste todos! Mira la versión limpia.</span>' : '<span class="ok">¡Bien visto!</span>';
+  render();
+}
+$('pista').onclick = () => { const i = ej.smells.findIndex((s, j) => !encontrados.has(j)); $('msg').innerHTML = i < 0 ? 'No quedan smells.' : `Pista: mira cerca de la línea ${ej.smells[i].l[0]}.`; };
+$('limpio').onclick = () => { verLimpio = !verLimpio; $('limpio').textContent = verLimpio ? 'Volver al código original' : 'Ver versión limpia'; render(); };
+cargar('despacho');
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S5 · jueves 4 de febrero · Conjuntos y hashing</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 5</h1><h2>Pilas, colas, conjuntos y hashing</h2><p class="sesion">Sesión 2 · jueves 4 de febrero de 2027</p><p class="tema">Conjuntos y hashing</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Pilas y colas</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">Apilas 1, 2, 3 y luego haces <code>pop()</code> dos veces. ¿Qué queda en la pila?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">1</li><li class="">3</li><li class="">2, 3</li><li class="">Nada</li></ol><p class="fragment porque">LIFO: salen 3 y 2.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Hashing en Git</h2><p>Cada commit de Git se identifica por un <strong>hash</strong> de su contenido (SHA-1; desde Git 2.29 existe soporte experimental para SHA-256). Si cambias un byte, cambia el hash. <code>HashSet</code> y <code>HashMap</code> usan la misma idea, pero con <code>hashCode()</code> para elegir un 'casillero'.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Conjuntos (<code>Set</code>)</h1>
+<p>Un <code>Set</code> <strong>no admite duplicados</strong> (según <code>equals</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Implementación</th>
+<th>Orden al recorrer</th>
+<th><code>add</code>/<code>contains</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HashSet</code></td>
+<td>Ninguno garantizado</td>
+<td>O(1) promedio</td>
+</tr>
+<tr>
+<td><code>LinkedHashSet</code></td>
+<td>Orden de inserción</td>
+<td>O(1) promedio</td>
+</tr>
+<tr>
+<td><code>TreeSet</code></td>
+<td>Ordenado (natural o <code>Comparator</code>)</td>
+<td>O(log n)</td>
+</tr>
+</tbody>
+</table>
+<pre><code data-trim class="language-java">Set&lt;String&gt; a = new HashSet&lt;&gt;(List.of(&quot;java&quot;, &quot;python&quot;, &quot;go&quot;));
+Set&lt;String&gt; b = Set.of(&quot;go&quot;, &quot;rust&quot;);
+Set&lt;String&gt; union = new TreeSet&lt;&gt;(a); union.addAll(b);
+Set&lt;String&gt; inter = new HashSet&lt;&gt;(a); inter.retainAll(b);
+Set&lt;String&gt; dif   = new HashSet&lt;&gt;(a); dif.removeAll(b);
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Conjuntos (cont.)</h3><p>¿Cómo sabe un <code>HashSet</code> si ya tiene un elemento? Calcula su <code>hashCode()</code> para ir al "casillero" correcto y luego compara con <code>equals()</code>. Por eso la siguiente página es clave.</p></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>El contrato <code>equals</code> / <code>hashCode</code></h1>
+<ol>
+<li>Si <code>a.equals(b)</code> es <code>true</code> → <code>a.hashCode() == b.hashCode()</code> <strong>obligatoriamente</strong>.</li>
+<li>Si los <code>hashCode</code> son distintos → los objetos son distintos.</li>
+<li>Dos objetos distintos <strong>pueden</strong> tener el mismo <code>hashCode</code> (colisión), solo es menos eficiente.</li>
+</ol>
+<p>Si sobrescribes <code>equals</code> y <strong>olvidas <code>hashCode</code></strong>, un <code>HashSet</code> aceptará "duplicados" y un <code>HashMap</code> no encontrará tus claves. Ejecuta el ejemplo para verlo.</p>
+<pre><code data-trim class="language-java">@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof Punto p)) return false;
+    return x == p.x &amp;&amp; y == p.y;
+}
+
+@Override
+public int hashCode() { return Objects.hash(x, y); }
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3>Reglas extra</h3>
+<ul>
+<li>Usa en <code>hashCode</code> <strong>los mismos atributos</strong> que en <code>equals</code>.</li>
+<li>Prefiere atributos <strong>inmutables</strong>: si cambias un atributo de un objeto que ya está en un <code>HashSet</code>, queda "perdido".</li>
+<li>Los <code>record</code> de Java generan <code>equals</code>, <code>hashCode</code> y <code>toString</code> automáticamente.</li>
+</ul></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: HashSet: equals y hashCode</h3><iframe class="simframe" data-src="../simuladores/tabla-hash.html" title="HashSet: equals y hashCode"></iframe><p class="enlace"><a href="../simuladores/tabla-hash.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Cubetas, colisiones y repetidos cuando falla el contrato.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Sobrescribiste <code>equals</code> pero no <code>hashCode</code>. ¿Qué puede pasar en un <code>HashSet</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Se guardan objetos 'iguales' como si fueran distintos</li><li class="">No compila</li><li class="">Nada, funciona igual</li><li class="">El set se ordena</li></ol><p class="fragment porque">Objetos iguales caen en casilleros distintos por tener hash distinto.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Necesitas un conjunto que recorra los elementos <strong>ordenados</strong>. ¿Cuál usas?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">TreeSet</li><li class="">HashSet</li><li class="">LinkedHashSet</li><li class="">ArrayDeque</li></ol><p class="fragment porque">TreeSet mantiene el orden natural o el de un Comparator.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son ciertas? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Iguales según equals ⇒ mismo hashCode</li><li class="">Mismo hashCode ⇒ iguales según equals</li><li class="fragment highlight-green correcta">Los record generan equals y hashCode</li><li class="fragment highlight-green correcta">ArrayDeque sirve como pila y como cola</li></ol><p class="fragment porque">Puede haber colisiones: mismo hash no implica igualdad.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: celdas visitadas sin repetir</h2><p class="tenue">Ver el error de olvidar <code>hashCode</code> y corregirlo.</p><ol><li class="fragment">Crear <code>class Celda</code> con <code>equals</code> pero SIN <code>hashCode</code> y meter dos celdas iguales en un <code>HashSet</code>.</li><li class="fragment">Mostrar que el <code>Set</code> tiene 2 elementos 'iguales'.</li><li class="fragment">Agregar <code>hashCode</code> con <code>Objects.hash(fila, col)</code> y repetir.</li><li class="fragment">Reemplazar todo por <code>record Posicion</code>: <code>equals</code> y <code>hashCode</code> gratis.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: celdas visitadas sin repetir</h3><pre><code data-trim data-noescape class="language-java">class Celda {
+    private final int fila, col;
+    Celda(int fila, int col) { this.fila = fila; this.col = col; }
+
+    @Override public boolean equals(Object o) {
+        return o instanceof Celda c &amp;&amp; c.fila == fila &amp;&amp; c.col == col;
+    }
+    @Override public int hashCode() { return Objects.hash(fila, col); }
+}
+
+Set&lt;Celda&gt; visitadas = new HashSet&lt;&gt;();
+visitadas.add(new Celda(2, 3));
+visitadas.add(new Celda(2, 3));   // no se repite
+System.out.println(visitadas.size());   // 1</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Conjuntos y <code>equals</code>/<code>hashCode</code></h2><ol><li>Resuelve los ejercicios de conjuntos de la semana.</li><li>Escribe una prueba que falle si una clase tuya no implementa <code>hashCode</code>.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Sin tropas encimadas</h2><ol><li>Usa un <code>Set</code> de posiciones para colocar tropas al azar sin repetir celda.</li><li>Agrega una prueba manual: 36 tropas en 6×6 llenan el tablero sin choques.</li></ol><p class="kiss"><b>KISS:</b> Un <code>Set&lt;Posicion&gt;</code> resuelve los choques. No hace falta una estructura más compleja.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.5: colas con simulación de tiempo y conjuntos sin repetidos (equals/hashCode)</td></tr><tr><td>Hito del Capstone</td><td>Tablero robusto</td></tr><tr><td>Entregable</td><td>Colocación sin superposición (con <code>Set</code>) y validación de cantidad vs tamaño del tablero.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Conjuntos y hashing</b>?</p><p class="tenue">Próxima sesión: martes 9 de febrero — Map</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

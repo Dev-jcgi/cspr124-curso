@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Contar con Map</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #palabras span { display: inline-block; padding: 2px 7px; margin: 2px; border-radius: 6px; border: 1px solid var(--borde); font-family: var(--mono); }
+  #palabras span.hecha { color: var(--tenue); }
+  #palabras span.act { border-color: var(--acento); background: #0c4a6e; }
+  tr.cambio td { background: #164e63; }
+</style>
+</head>
+<body>
+<h1>Contar con <code>Map</code></h1>
+<p class="sub">Los excursionistas votan su ruta favorita. Cuenta los votos con <code>merge</code> y mira cómo cambia el orden según la implementación de <code>Map</code>.</p>
+<div class="controles">
+  <input id="txt" type="text" size="60" value="Norte Sur Norte Este Oeste Sur Norte Este Norte Cumbre Sur">
+  <select id="impl"><option>HashMap</option><option>LinkedHashMap</option><option>TreeMap</option></select>
+  <button id="paso" class="prim">Paso ▶</button>
+  <button id="todo">Todo</button>
+  <button id="reset">Reiniciar</button>
+</div>
+<div class="panel"><h2>Votos</h2><div id="palabras"></div></div>
+<div class="fila" style="margin-top:12px">
+  <div class="col panel">
+    <h2>Código</h2>
+<pre>Map&lt;String, Integer&gt; votos = new <span id="implTxt">HashMap</span>&lt;&gt;();
+for (String ruta : rutas) {
+    votos.merge(ruta, 1, Integer::sum);
+}</pre>
+    <div id="exp" class="aviso"></div>
+    <h2 style="margin-top:12px">Errores típicos</h2>
+    <div class="controles"><button id="npe">votos.get("Volcán") + 1</button><button id="god">votos.getOrDefault("Volcán", 0) + 1</button></div>
+    <div id="err"></div>
+  </div>
+  <div class="col panel">
+    <h2>Contenido del mapa (orden al recorrer)</h2>
+    <table id="tabla"></table>
+    <h2 style="margin-top:12px">Top 3 con streams</h2>
+<pre>votos.entrySet().stream()
+    .sorted(Map.Entry.&lt;String, Integer&gt;comparingByValue().reversed())
+    .limit(3)
+    .toList();</pre>
+    <div id="top" class="mono"></div>
+  </div>
+</div>
+<p class="pie">El orden de <code>HashMap</code> se calcula como en OpenJDK (hash del String y cubetas); depende de la capacidad y no está garantizado entre versiones: nunca dependas de él.</p>
+<script>
+const $ = id => document.getElementById(id);
+let rutas, i, mapa, orden, cambio;
+function strHash(s) { let h = 0; for (const ch of s) h = (Math.imul(31, h) + ch.charCodeAt(0)) | 0; return h; }
+function hashMapOrden(claves) {
+  let cap = 16; if (claves.length > 12) cap = 32; if (claves.length > 24) cap = 64;
+  const cub = claves.map((k, idx) => { const h = strHash(k); return { k, b: (h ^ (h >>> 16)) & (cap - 1), idx }; });
+  return cub.sort((a, b) => a.b - b.b || a.idx - b.idx).map(x => x.k);
+}
+function reset() { rutas = $('txt').value.trim().split(/\s+/).filter(Boolean); i = 0; mapa = new Map(); orden = []; cambio = null; $('exp').innerHTML = 'Pulsa <b>Paso</b>.'; $('err').innerHTML = ''; render(); }
+function paso() {
+  if (i >= rutas.length) return false;
+  const r = rutas[i++]; cambio = r;
+  if (mapa.has(r)) { const v = mapa.get(r); mapa.set(r, v + 1); $('exp').innerHTML = `<code>merge("${r}", 1, Integer::sum)</code>: ya existía con ${v} → <code>Integer.sum(${v}, 1)</code> = ${v + 1}`; }
+  else { mapa.set(r, 1); orden.push(r); $('exp').innerHTML = `<code>merge("${r}", 1, Integer::sum)</code>: no existía → se guarda 1`; }
+  render(); return true;
+}
+function claves() {
+  const impl = $('impl').value;
+  if (impl === 'LinkedHashMap') return orden.slice();
+  if (impl === 'TreeMap') return orden.slice().sort();
+  return hashMapOrden(orden);
+}
+function render() {
+  $('implTxt').textContent = $('impl').value;
+  $('palabras').innerHTML = rutas.map((r, j) => `<span class="${j < i - 1 ? 'hecha' : j === i - 1 ? 'act' : ''}">${r}</span>`).join('');
+  $('tabla').innerHTML = '<tr><th>clave</th><th>valor</th></tr>' + (claves().map(k => `<tr class="${k === cambio ? 'cambio' : ''}"><td>"${k}"</td><td>${mapa.get(k)}</td></tr>`).join('') || '<tr><td colspan="2" class="tenue">vacío</td></tr>');
+  const top = [...mapa.entries()].map((e, idx) => [...e, claves().indexOf(e[0])]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 3);
+  $('top').textContent = top.length ? '[' + top.map(([k, v]) => `${k}=${v}`).join(', ') + ']' : '[]';
+}
+$('paso').onclick = paso; $('todo').onclick = () => { while (paso()); }; $('reset').onclick = reset;
+$('txt').onchange = reset; $('impl').onchange = render;
+$('npe').onclick = () => $('err').innerHTML = mapa.has('Volcán') ? `${mapa.get('Volcán') + 1}` : '<span class="mal">NullPointerException</span>: <code>get</code> devuelve <code>null</code> para una clave que no existe, y <code>null + 1</code> no se puede calcular (desempaquetar un Integer null).';
+$('god').onclick = () => $('err').innerHTML = `<span class="ok">${(mapa.get('Volcán') || 0) + 1}</span>: <code>getOrDefault</code> devuelve 0 si la clave no existe.`;
+reset();
+</script>
+</body>
+</html>

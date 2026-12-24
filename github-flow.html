@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Flow · CSPR-124</title>
+<meta name="claude:search" content="Sitio del curso Programación 2 (CSPR-124): guía de GitHub Flow, avance del Capstone que se desbloquea por semana, simuladores interactivos y presentaciones reveal.js. Deslizador vertical a pantalla completa, tema oscuro.">
+<link rel="stylesheet" href="sitio/sitio.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">CSPR<span>-124</span></a><nav><a href="index.html" class="">Inicio</a><a href="github-flow.html" class="on">GitHub Flow</a><a href="capstone.html" class="">Capstone</a><a href="simuladores.html" class="">Simuladores</a><a href="index.html#presentaciones" class="">Presentaciones</a><a href="index.html#recursos" class="">Recursos</a></nav><span class="fp" title="Ves todas las semanas desbloqueadas. Usa ?fp=0 o #fp-no para salir.">Modo practitioner</span></header>
+<main class="slider"><section class="panel " id="s0" data-titulo="Guía de estrategia de ramas: GitHub Flow" ><div class="marca-agua">⎇</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h1>Guía de estrategia de ramas: GitHub Flow</h1>
+<p><strong>Programación 2 (CSPR-124) · I/2027</strong></p>
+<p>En este curso todos los laboratorios y el Capstone se trabajan con <strong>GitHub Flow</strong>. Esta guía explica qué es una estrategia de ramas, en qué se diferencia GitHub Flow de Git Flow y, sobre todo, cómo se aplica con las herramientas del curso: Codio, GitLab (entrega oficial) y GitHub con Classroom 50 (corrección automática).</p>
+<hr /></div></section><section class="panel " id="s1" data-titulo="¿Qué es una estrategia de ramas?" ><div class="marca-agua">1</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>1. ¿Qué es una estrategia de ramas?</h2>
+<p>Git te deja crear todas las ramas que quieras y unirlas como quieras. Una <strong>estrategia de ramas</strong> es un acuerdo del equipo que responde cuatro preguntas:</p>
+<ol>
+<li>¿Desde dónde empiezo un trabajo nuevo?</li>
+<li>¿Adónde va el trabajo terminado?</li>
+<li>¿Cómo llega el código a producción (en el curso: a la corrección)?</li>
+<li>¿Cómo se arregla algo que ya está entregado?</li>
+</ol>
+<p>Sin ese acuerdo, cada persona trabaja a su manera y aparecen los conflictos, las versiones rotas y las entregas con código que nadie revisó.</p></div></section><section class="panel " id="s2" data-titulo="Las dos estrategias más conocidas" ><div class="marca-agua">2</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>2. Las dos estrategias más conocidas</h2></div></section><section class="panel " id="s2-1" data-titulo="Git Flow (Vincent Driessen, 2010)" ><div class="marca-agua">2</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">2. Las dos estrategias más conocidas</p><h3>Git Flow (Vincent Driessen, 2010)</h3>
+<p>Pensada para software que se publica en <strong>versiones numeradas</strong> (1.2, 1.3…) y que a veces tiene que mantener varias versiones a la vez.</p>
+<table>
+<thead>
+<tr>
+<th>Rama</th>
+<th>Vida</th>
+<th>Para qué sirve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code> (o <code>master</code>)</td>
+<td>Permanente</td>
+<td>Lo que está en producción; cada commit es una versión etiquetada</td>
+</tr>
+<tr>
+<td><code>develop</code></td>
+<td>Permanente</td>
+<td>Integra el trabajo terminado para la próxima versión</td>
+</tr>
+<tr>
+<td><code>feature/*</code></td>
+<td>Corta</td>
+<td>Una funcionalidad; nace de <code>develop</code> y vuelve a <code>develop</code></td>
+</tr>
+<tr>
+<td><code>release/*</code></td>
+<td>Corta</td>
+<td>Prepara una versión (número de versión, últimos arreglos); se une a <code>main</code> <strong>y</strong> a <code>develop</code></td>
+</tr>
+<tr>
+<td><code>hotfix/*</code></td>
+<td>Corta</td>
+<td>Arreglo urgente de producción; nace de <code>main</code> y se une a <code>main</code> <strong>y</strong> a <code>develop</code></td>
+</tr>
+</tbody>
+</table>
+<p>Funciona bien para aplicaciones de escritorio, móviles, librerías o sistemas regulados. Su costo: cinco tipos de ramas, reglas de merge que es fácil olvidar (por ejemplo, devolver un <em>hotfix</em> a <code>develop</code>) y ramas que viven mucho tiempo separadas y luego chocan.</p></div></section><section class="panel " id="s2-2" data-titulo="GitHub Flow (Scott Chacon, 2011)" ><div class="marca-agua">2</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">2. Las dos estrategias más conocidas</p><h3>GitHub Flow (Scott Chacon, 2011)</h3>
+<p>Nace como respuesta a lo pesado de Git Flow para equipos que entregan seguido. Tiene <strong>una sola regla</strong>:</p>
+<blockquote>
+<p><strong>Lo que está en <code>main</code> siempre funciona y se puede entregar.</strong></p>
+</blockquote>
+<p>Con esa regla basta con dos tipos de ramas:</p>
+<ul>
+<li><code>main</code>: siempre estable.</li>
+<li>Ramas <strong>cortas</strong> que nacen de <code>main</code>, se revisan en un Pull Request (en GitLab: <em>Merge Request</em>) y vuelven a <code>main</code>.</li>
+</ul>
+<p>No hay <code>develop</code>, ni <code>release</code>, ni <code>hotfix</code>: un arreglo urgente es una rama corta más.</p></div></section><section class="panel " id="s2-3" data-titulo="Comparación rápida" ><div class="marca-agua">2</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">2. Las dos estrategias más conocidas</p><h3>Comparación rápida</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Git Flow</th>
+<th>GitHub Flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ramas permanentes</td>
+<td><code>main</code> y <code>develop</code></td>
+<td>Solo <code>main</code></td>
+</tr>
+<tr>
+<td>Tipos de rama</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr>
+<td>De dónde sale una rama nueva</td>
+<td><code>develop</code></td>
+<td><code>main</code></td>
+</tr>
+<tr>
+<td>Cómo se entrega</td>
+<td>Rama <code>release</code> + etiqueta en <code>main</code></td>
+<td>Merge a <code>main</code> (cada merge es una entrega)</td>
+</tr>
+<tr>
+<td>Arreglos urgentes</td>
+<td>Rama <code>hotfix</code> especial</td>
+<td>Una rama corta normal</td>
+</tr>
+<tr>
+<td>Necesita pruebas automáticas</td>
+<td>Ayuda</td>
+<td>Indispensable</td>
+</tr>
+<tr>
+<td>Ideal para</td>
+<td>Versiones numeradas, varias versiones vivas</td>
+<td>Un solo producto que se entrega seguido</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Existe un tercer modelo, <strong>trunk-based development</strong>, que lleva la idea de GitHub Flow al extremo: ramas de horas y trabajo sin terminar oculto con <em>feature flags</em>. Es para equipos con muchas pruebas automáticas; no lo usaremos.</p>
+</blockquote></div></section><section class="panel " id="s2-4" data-titulo="¿Por qué GitHub Flow en este curso?" ><div class="marca-agua">2</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">2. Las dos estrategias más conocidas</p><h3>¿Por qué GitHub Flow en este curso?</h3>
+<ul>
+<li>Cada laboratorio es <strong>un solo producto</strong> que se entrega varias veces; no hay versiones paralelas que mantener.</li>
+<li>El curso <strong>ya tiene corrección automática</strong>: cada vez que <code>main</code> cambia en GitHub, Classroom 50 compila y prueba tu código. Es exactamente la red de seguridad que GitHub Flow necesita.</li>
+<li>La <strong>revisión de código</strong> ocurre en el Merge Request de GitLab, que además es la evidencia que pide el informe de Canvas.</li>
+<li>Se aprende en una tarde, y es el flujo que vas a encontrar en la mayoría de los equipos que trabajan con GitHub o GitLab.</li>
+</ul></div></section><section class="panel " id="s3" data-titulo="GitHub Flow en 6 pasos" ><div class="marca-agua">3</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>3. GitHub Flow en 6 pasos</h2>
+<table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Qué haces</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Rama</strong></td>
+<td>Creas una rama desde <code>main</code> con un nombre que diga qué vas a hacer</td>
+<td>Tu trabajo en curso no toca lo que ya funciona</td>
+</tr>
+<tr>
+<td><strong>2. Commits y push</strong></td>
+<td>Haces commits pequeños con mensajes claros y los subes</td>
+<td>Queda un historial que otros pueden seguir</td>
+</tr>
+<tr>
+<td><strong>3. Merge Request</strong></td>
+<td>Abres un MR de tu rama hacia <code>main</code></td>
+<td>Se ve exactamente qué cambiaría y se abre la conversación</td>
+</tr>
+<tr>
+<td><strong>4. Revisión</strong></td>
+<td>Tu Faculty Practitioner o un compañero comenta; corriges con más commits en la misma rama</td>
+<td>Dos pares de ojos ven más que uno</td>
+</tr>
+<tr>
+<td><strong>5. Merge</strong></td>
+<td>Cuando el MR está aprobado, unes la rama a <code>main</code></td>
+<td><code>main</code> recibe solo código revisado</td>
+</tr>
+<tr>
+<td><strong>6. Borrar la rama</strong></td>
+<td>Eliminas la rama ya integrada</td>
+<td>Solo quedan ramas con trabajo pendiente</td>
+</tr>
+</tbody>
+</table></div></section><section class="panel " id="s4" data-titulo="Cómo se aplica en el curso" ><div class="marca-agua">4</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>4. Cómo se aplica en el curso</h2>
+<p>Tu repositorio vive en <strong>dos lugares</strong> gracias al doble push que configuraste en la Semana 1:</p>
+<ul>
+<li><strong>GitHub</strong> (<code>JalaUniversity/...</code>, creado por Classroom 50): <strong>corrige</strong> cada push a <code>main</code> y publica el resultado.</li>
+<li><strong>GitLab</strong> (<code>jala-university1/...</code>): <strong>entrega oficial</strong>. Aquí abres los Merge Requests cuyo enlace va en el informe de Canvas.</li>
+</ul></div></section><section class="panel " id="s4-1" data-titulo="Diagrama: GitHub Flow en el curso" ><div class="marca-agua">4</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">4. Cómo se aplica en el curso</p><figure class="archify estatico"><a href="diagramas/github-flow.png" target="_blank"><img class="diagimg" src="diagramas/github-flow.png" loading="lazy" alt="GitHub Flow en el curso"></a><div class="notas"><div class="nota"><b>Reglas del curso</b><ul><li>Nunca hagas commits directamente en main</li><li>Una rama por actividad; ramas cortas</li><li>El enlace del MR va en el informe de Canvas</li></ul></div><div class="nota"><b>Dos remotos, un push</b><ul><li>El mismo push sube la rama a GitHub y a GitLab</li><li>Classroom 50 corrige cada push a main</li></ul></div></div><figcaption><a href="diagramas/github-flow.png" target="_blank">Ver «GitHub Flow en el curso» en grande ↗</a></figcaption></figure></div></section><section class="panel " id="s4-2" data-titulo="Reglas del curso" ><div class="marca-agua">4</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">4. Cómo se aplica en el curso</p><p><strong>Reglas del curso:</strong></p>
+<ol>
+<li><strong>Nunca hagas commits directamente en <code>main</code>.</strong> Todo cambio entra por una rama y un MR.</li>
+<li><strong>Una rama por actividad</strong> (o por funcionalidad en el Capstone). Ramas cortas: de horas o pocos días, no semanas.</li>
+<li><strong>El merge lo haces tú desde Codio</strong>, no con el botón <em>Merge</em> de GitLab. Así <code>main</code> se actualiza en los dos remotos a la vez y Classroom 50 corrige. GitLab detecta el merge y marca el MR como <em>Merged</em> solo.</li>
+<li><strong>No cierres ni fusiones el PR «Feedback» de GitHub.</strong> Lo crea Classroom 50 para que tu FP comente la entrega completa.</li>
+<li><strong>Trabaja siempre desde Codio</strong>, donde está configurado el doble push.</li>
+</ol>
+<blockquote>
+<p><strong>Importante:</strong> el autocorrector solo corre cuando cambia <code>main</code>. Los push a tus ramas <strong>no</strong> se corrigen. Antes de abrir el MR, prueba en Codio (<code>javac</code> + <code>java</code>, o <code>bash verificar.sh</code> en las prácticas).</p>
+</blockquote></div></section><section class="panel " id="simulador" data-titulo="Simulador" ><div class="contenido anim"><span class="etiqueta">Practica</span><h2>Pruébalo sin miedo a romper nada</h2><iframe src="simuladores/github-flow.html" style="width:100%;height:68vh;border:0;border-radius:14px;background:#0f172a" title="Simulador de GitHub Flow"></iframe></div></section><section class="panel " id="s5" data-titulo="Ejemplo completo: Laboratorio 5, Actividad 1" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>5. Ejemplo completo: Laboratorio 5, Actividad 1</h2></div></section><section class="panel " id="s5-1" data-titulo="0. Antes de empezar: main al día" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>0. Antes de empezar: <code>main</code> al día</h3>
+<pre><code data-trim class="language-bash">git switch main
+git pull
+</code></pre></div></section><section class="panel " id="s5-2" data-titulo="1. Crea la rama" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>1. Crea la rama</h3>
+<pre><code data-trim class="language-bash">git switch -c feature/lab05-a1-music-fest
+</code></pre></div></section><section class="panel " id="s5-3" data-titulo="2. Commits pequeños y push" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>2. Commits pequeños y push</h3>
+<pre><code data-trim class="language-bash"># ... programas la clase Asistente ...
+git add actividad1/src/Asistente.java
+git commit -m &quot;feat(lab05): agrega la clase Asistente con tipo de entrada y prioridad&quot;
+
+# ... programas las colas ...
+git add actividad1/src
+git commit -m &quot;feat(lab05): atiende primero la fila de prioridad de cada zona&quot;
+
+git push -u origin feature/lab05-a1-music-fest     # la primera vez, con -u
+git push                                            # las siguientes veces
+</code></pre>
+<p>Como <code>origin</code> tiene dos direcciones de push, la rama aparece en GitHub y en GitLab.</p></div></section><section class="panel " id="s5-4" data-titulo="3. Abre el Merge Request en GitLab" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>3. Abre el Merge Request en GitLab</h3>
+<ol>
+<li>En tu proyecto de GitLab: <strong>Merge requests → New merge request</strong>.</li>
+<li><em>Source branch</em>: <code>feature/lab05-a1-music-fest</code>. <em>Target branch</em>: <code>main</code>.</li>
+<li>Título con el mismo formato de los commits, por ejemplo <code>feat(lab05): Music Fest con colas de prioridad</code>.</li>
+<li>Completa la descripción con la plantilla de la sección 6.3.</li>
+<li>En <em>Reviewers</em>, asigna a tu Faculty Practitioner (o al compañero que te indique).</li>
+<li>Copia el enlace del MR: va en tu Informe de Laboratorio.</li>
+</ol></div></section><section class="panel " id="s5-5" data-titulo="4. Revisión" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>4. Revisión</h3>
+<ul>
+<li>Lee cada comentario y responde. Si hay que cambiar algo, <strong>corrígelo en la misma rama</strong>:</li>
+</ul>
+<p><code>bash
+  git add actividad1/src/Acceso.java
+  git commit -m "fix(lab05): respeta el orden de llegada dentro de la fila de prioridad"
+  git push</code></p>
+<ul>
+<li>El MR se actualiza solo con los nuevos commits.</li>
+<li>Marca cada hilo como <em>Resolved</em> cuando lo hayas atendido.</li>
+<li>No uses <em>Apply suggestion</em> en GitLab: crea un commit que solo existe en GitLab y desincroniza los remotos. Aplica el cambio tú desde Codio.</li>
+</ul></div></section><section class="panel " id="s5-6" data-titulo="5. Merge (cuando el MR está aprobado)" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>5. Merge (cuando el MR está aprobado)</h3>
+<pre><code data-trim class="language-bash">git switch main
+git pull
+git merge --no-ff feature/lab05-a1-music-fest -m &quot;Merge feature/lab05-a1-music-fest: Music Fest con colas de prioridad&quot;
+git push
+</code></pre>
+<ul>
+<li><code>--no-ff</code> crea un commit de merge aunque no haga falta: en el historial se ve qué commits venían juntos en esa rama.</li>
+<li>El <code>git push</code> actualiza <code>main</code> en GitHub (Classroom 50 corrige; mira el resultado en <strong>Actions</strong> o en el PR «Feedback») y en GitLab (el MR pasa a <em>Merged</em>).</li>
+</ul></div></section><section class="panel " id="s5-7" data-titulo="6. Borra la rama" ><div class="marca-agua">5</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">5. Ejemplo completo: Laboratorio 5, Actividad 1</p><h3>6. Borra la rama</h3>
+<p>Primero comprueba que la rama ya está integrada: debe aparecer en esta lista.</p>
+<pre><code data-trim class="language-bash">git branch --merged main
+</code></pre>
+<p>Si aparece, bórrala en los remotos y en Codio:</p>
+<pre><code data-trim class="language-bash">git push origin --delete feature/lab05-a1-music-fest   # borra la rama en GitHub y en GitLab
+git branch -d feature/lab05-a1-music-fest              # borra la rama local
+</code></pre>
+<p>Si la rama <strong>no</strong> aparece en <code>git branch --merged main</code>, no la borres: falta el paso 5. Y si igual llegaras a borrarla en los remotos, <code>git branch -d</code> se niega a borrar la copia local que no está en <code>main</code>, así que tu trabajo sigue en Codio y puedes volver a subirla con <code>git push -u origin &lt;rama&gt;</code>.</p>
+<p>Y vuelves al paso 0 para la Actividad 2.</p></div></section><section class="panel " id="s6" data-titulo="Convenciones" ><div class="marca-agua">6</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>6. Convenciones</h2></div></section><section class="panel " id="s6-1" data-titulo="6.1 Nombres de ramas" ><div class="marca-agua">6</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">6. Convenciones</p><h3>6.1 Nombres de ramas</h3>
+<p><code>tipo/descripcion-corta-en-minusculas</code>, sin espacios ni tildes:</p>
+<table>
+<thead>
+<tr>
+<th>Prefijo</th>
+<th>Cuándo</th>
+<th>Ejemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>feature/</code></td>
+<td>Funcionalidad nueva</td>
+<td><code>feature/lab03-a1-enums-soldado</code>, <code>feature/capstone-merge-sort</code></td>
+</tr>
+<tr>
+<td><code>fix/</code></td>
+<td>Corregir un error</td>
+<td><code>fix/capstone-orientacion-oeste</code></td>
+</tr>
+<tr>
+<td><code>refactor/</code></td>
+<td>Mejorar el código sin cambiar lo que hace</td>
+<td><code>refactor/lab07-figuras-interfaz</code></td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Informe, README, diagramas</td>
+<td><code>docs/lab05-informe</code></td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td>Pruebas</td>
+<td><code>test/lab04-unique</code></td>
+</tr>
+</tbody>
+</table></div></section><section class="panel " id="s6-2" data-titulo="6.2 Mensajes de commit: Conventional Commits" ><div class="marca-agua">6</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">6. Convenciones</p><h3>6.2 Mensajes de commit: Conventional Commits</h3>
+<p>Formato: <code>tipo(alcance): descripción en presente y en minúscula</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>feat</code></td>
+<td>Funcionalidad nueva</td>
+</tr>
+<tr>
+<td><code>fix</code></td>
+<td>Corrección de un error</td>
+</tr>
+<tr>
+<td><code>refactor</code></td>
+<td>Cambio interno sin cambiar el comportamiento</td>
+</tr>
+<tr>
+<td><code>docs</code></td>
+<td>Documentación</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>Pruebas</td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td>Formato (espacios, sangría), sin cambios de lógica</td>
+</tr>
+<tr>
+<td><code>chore</code></td>
+<td>Tareas de mantenimiento (<code>.gitignore</code>, configuración)</td>
+</tr>
+</tbody>
+</table>
+<p>Buenos ejemplos:</p>
+<pre><code>feat(capstone): agrega Quick sort con la interfaz SortAlgorithm
+fix(lab06): rechaza el segundo voto del mismo usuario
+refactor(lab08): separa SistemaEnvios en GestorEnvios y ServicioInventario
+docs(lab02): agrega el diagrama de clases de StreamFlow
+</code></pre>
+<p>Malos ejemplos: <code>cambios</code>, <code>avance</code>, <code>ya funciona</code>, <code>asdf</code>, <code>final final v2</code>.</p>
+<p><strong>Un commit = un cambio con sentido propio.</strong> Si el mensaje necesita un «y», probablemente son dos commits.</p></div></section><section class="panel " id="s6-3" data-titulo="6.3 Plantilla de Merge Request" ><div class="marca-agua">6</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><p class="tenue" style="margin:0">6. Convenciones</p><h3>6.3 Plantilla de Merge Request</h3>
+<p>Copia esto en la descripción de cada MR:</p>
+<pre><code data-trim class="language-markdown">## Qué cambia
+&lt;!-- Una o dos frases: qué actividad o funcionalidad resuelve este MR. --&gt;
+
+## Cómo se probó
+&lt;!-- Comandos que ejecutaste y qué salida obtuviste. Agrega una captura si ayuda. --&gt;
+- [ ] Compila en Codio sin errores
+- [ ] Probé los casos del enunciado
+
+## Diseño
+&lt;!-- Clases nuevas, relaciones, decisiones que el revisor debería conocer. --&gt;
+
+## Checklist
+- [ ] La rama sale de `main` actualizado
+- [ ] Los commits siguen Conventional Commits
+- [ ] No hay archivos generados (`.class`, `out/`, `.idea/`)
+- [ ] Actualicé `docs/` si hacía falta
+</code></pre></div></section><section class="panel " id="s7" data-titulo="Qué mirar cuando revisas un MR" ><div class="marca-agua">7</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>7. Qué mirar cuando revisas un MR</h2>
+<p>Si te toca revisar el MR de un compañero:</p>
+<ul>
+<li><strong>¿Hace lo que pide el enunciado?</strong> Compara con la consigna de Canvas.</li>
+<li><strong>¿Se entiende?</strong> Nombres claros, métodos cortos, sin código repetido (clean code, Semana 7).</li>
+<li><strong>¿Respeta POO?</strong> Atributos privados, responsabilidades separadas, herencia o interfaces donde corresponde.</li>
+<li><strong>¿Es pequeño?</strong> Un MR de 1000 líneas no se puede revisar bien. Pide dividirlo.</li>
+<li><strong>Comenta sobre el código, no sobre la persona.</strong> «Este método podría separarse en dos» en vez de «esto está mal». Sugiere, no ordenes, y aprueba cuando esté listo.</li>
+</ul></div></section><section class="panel " id="s8" data-titulo="Problemas comunes" ><div class="marca-agua">8</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>8. Problemas comunes</h2>
+<p><strong>«Hice commits en <code>main</code> sin querer (todavía no hice push)».</strong> Llévalos a una rama nueva y deja <code>main</code> como estaba en el remoto:</p>
+<pre><code data-trim class="language-bash">git switch -c feature/lo-que-estaba-haciendo   # la rama nueva se queda con tus commits
+git switch main
+git reset --hard origin/main                   # main vuelve a como está en GitHub
+git switch feature/lo-que-estaba-haciendo
+</code></pre>
+<p>Si ya hiciste push a <code>main</code>, no reescribas la historia: avisa a tu FP y sigue con GitHub Flow desde ahora.</p>
+<p><strong>«<code>main</code> avanzó mientras yo trabajaba en mi rama».</strong> Trae los cambios a tu rama y resuelve los conflictos ahí, no en <code>main</code>:</p>
+<pre><code data-trim class="language-bash">git switch main
+git pull
+git switch feature/mi-rama
+git merge main
+# si hay conflictos: edita los archivos marcados, luego
+git add &lt;archivos&gt;
+git commit
+git push
+</code></pre>
+<p>Evita <code>git rebase</code> en ramas que ya subiste: obliga a hacer <code>push --force</code> a dos remotos.</p>
+<p><strong>«Conflicto de merge».</strong> Git marca el archivo con <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> y <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Deja el código como debe quedar, borra las marcas, compila, y luego <code>git add</code> + <code>git commit</code>. <code>git status</code> te dice qué archivos faltan.</p>
+<p><strong>«Hice push y solo llegó a uno de los remotos».</strong> Revisa la configuración con <code>git remote -v</code>: debe haber <strong>dos</strong> líneas <code>(push)</code> para <code>origin</code>. Si falta una, vuelve a la configuración de la Semana 1. Luego repite el <code>git push</code>.</p>
+<p><strong>«<code>git branch -d</code> dice que la rama no está integrada».</strong> No uses <code>-D</code> para forzar. Primero haz el merge (paso 5); si ya no quieres ese trabajo, pregunta antes de borrarlo.</p>
+<p><strong>«Mi rama lleva una semana abierta».</strong> Es señal de que es demasiado grande. Integra lo que ya funciona y abre otra rama para el resto.</p></div></section><section class="panel " id="s9" data-titulo="Chuleta" ><div class="marca-agua">9</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>9. Chuleta</h2>
+<table>
+<thead>
+<tr>
+<th>Quiero…</th>
+<th>Comando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Actualizar <code>main</code></td>
+<td><code>git switch main &amp;&amp; git pull</code></td>
+</tr>
+<tr>
+<td>Crear una rama</td>
+<td><code>git switch -c feature/nombre</code></td>
+</tr>
+<tr>
+<td>Ver en qué rama estoy y qué cambió</td>
+<td><code>git status</code></td>
+</tr>
+<tr>
+<td>Ver el historial con ramas</td>
+<td><code>git log --oneline --graph --all</code></td>
+</tr>
+<tr>
+<td>Subir la rama la primera vez</td>
+<td><code>git push -u origin feature/nombre</code></td>
+</tr>
+<tr>
+<td>Traer <code>main</code> a mi rama</td>
+<td><code>git switch feature/nombre &amp;&amp; git merge main</code></td>
+</tr>
+<tr>
+<td>Integrar a <code>main</code> (tras aprobar el MR)</td>
+<td><code>git switch main &amp;&amp; git pull &amp;&amp; git merge --no-ff feature/nombre &amp;&amp; git push</code></td>
+</tr>
+<tr>
+<td>Comprobar que la rama ya está en <code>main</code></td>
+<td><code>git branch --merged main</code></td>
+</tr>
+<tr>
+<td>Borrar la rama (ya integrada)</td>
+<td><code>git push origin --delete feature/nombre &amp;&amp; git branch -d feature/nombre</code></td>
+</tr>
+<tr>
+<td>Ver los remotos</td>
+<td><code>git remote -v</code></td>
+</tr>
+</tbody>
+</table>
+<p>Para practicar ramas y merges de forma visual: <a href="https://learngitbranching.js.org/?locale=es_AR">Learn Git Branching</a>.</p></div></section><section class="panel " id="s10" data-titulo="Fuentes" ><div class="marca-agua">10</div><div class="contenido anim"><span class="etiqueta">Guía de GitHub Flow</span><h2>10. Fuentes</h2>
+<ul>
+<li>CharlyAutomatiza, <em>GitHub Flow en 6 pasos + Test Automation</em> (video): <a href="https://www.youtube.com/watch?v=fr78U8Rpovw">https://www.youtube.com/watch?v=fr78U8Rpovw</a>. Los 6 pasos, Conventional Commits y plantillas de Pull Request.</li>
+<li>Michael Kühnel, <em>Introduction to the GitHub Flow</em> (diapositivas): <a href="https://slides.com/mkuehnel/github-flow/fullscreen#/1/4/0">https://slides.com/mkuehnel/github-flow/fullscreen#/1/4/0</a></li>
+<li>Simon Baynes, <em>GitFlow Explained</em> (presentación): <a href="https://baynezy.github.io/GitFlow-Presentation/#/">https://baynezy.github.io/GitFlow-Presentation/#/</a></li>
+<li>Ajit Singh, <em>Git Flow vs GitHub Flow</em>: <a href="https://singhajit.com/git-flow-vs-github-flow/">https://singhajit.com/git-flow-vs-github-flow/</a></li>
+<li>Complementarias: Scott Chacon, <em>GitHub Flow</em> (<a href="https://githubflow.github.io/">https://githubflow.github.io/</a>); Vincent Driessen, <em>A successful Git branching model</em> (<a href="https://nvie.com/posts/a-successful-git-branching-model/">https://nvie.com/posts/a-successful-git-branching-model/</a>); <em>Conventional Commits</em> (<a href="https://www.conventionalcommits.org/es/v1.0.0/">https://www.conventionalcommits.org/es/v1.0.0/</a>).</li>
+</ul></div></section></main>
+<script>window.CSPR124 = {"semanas": [{"n": 1, "titulo": "Revisión de OOP y GitHub Flow", "desbloqueo": "2027-01-04", "fin": "2027-01-07"}, {"n": 2, "titulo": "UML, herencia, polimorfismo y excepciones", "desbloqueo": "2027-01-11", "fin": "2027-01-14"}, {"n": 3, "titulo": "Encapsulación, clases abstractas, interfaces, paquetes y enum", "desbloqueo": "2027-01-18", "fin": "2027-01-21"}, {"n": 4, "titulo": "Colecciones, genéricos y ordenamiento (Mid Capstone)", "desbloqueo": "2027-01-25", "fin": "2027-01-28"}, {"n": 5, "titulo": "Pilas, colas, conjuntos y hashing", "desbloqueo": "2027-02-01", "fin": "2027-02-04"}, {"n": 6, "titulo": "Map y Streams", "desbloqueo": "2027-02-08", "fin": "2027-02-11"}, {"n": 7, "titulo": "Código limpio (avance del Capstone)", "desbloqueo": "2027-02-15", "fin": "2027-02-18"}, {"n": 8, "titulo": "SOLID, GRASP y CUPID", "desbloqueo": "2027-02-22", "fin": "2027-02-25"}, {"n": 9, "titulo": "Patrones de diseño", "desbloqueo": "2027-03-01", "fin": "2027-03-04"}, {"n": 10, "titulo": "Capstone: integración y presentación final", "desbloqueo": "2027-03-08", "fin": "2027-03-10"}]};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+<script src="sitio/sitio.js"></script>
+</body>
+</html>

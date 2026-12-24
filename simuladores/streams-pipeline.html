@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Pipeline de streams</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .traza div { padding: 4px 0; border-bottom: 1px dashed #1e293b; font-size: .88rem; }
+  .paso { display: inline-block; padding: 1px 7px; border-radius: 6px; margin: 1px 2px; border: 1px solid var(--borde); font-family: var(--mono); font-size: .8rem; }
+  .paso.si { border-color: var(--ok); } .paso.no { border-color: var(--mal); color: var(--mal); } .paso.espera { border-color: var(--aviso); color: var(--aviso); }
+  .paso.fin { border-color: var(--acento); background: #0c4a6e; }
+  .oculta { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Pipeline de streams, elemento por elemento</h1>
+<p class="sub">Arma el pipeline y ejecútalo paso a paso. Los streams son <b>perezosos</b>: cada elemento recorre todas las etapas antes de que empiece el siguiente, salvo en <code>sorted</code>, que tiene que esperar a todos.</p>
+<div class="controles">
+  <label>filter <select id="fil"><option value="">—</option><option value="g3">gravedad ≥ 3</option><option value="g4">gravedad ≥ 4</option><option value="norte">zona Norte</option></select></label>
+  <label>map <select id="map"><option value="">—</option><option value="tipo">Emergencia::tipo</option><option value="zona">Emergencia::zona</option><option value="id">Emergencia::id</option></select></label>
+  <label><input type="checkbox" id="dis"> distinct</label>
+  <label><input type="checkbox" id="sor"> sorted</label>
+  <label>limit <select id="lim"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></label>
+  <label>terminal <select id="ter"><option value="list">toList()</option><option value="count">count()</option><option value="first">findFirst()</option></select></label>
+</div>
+<div class="fila">
+  <div class="col panel">
+    <h2>Fuente</h2><div id="fuente"></div>
+    <h2 style="margin-top:10px">Código</h2><pre id="cod"></pre>
+  </div>
+  <div class="col panel" style="flex:1.4 1 420px">
+    <h2>Traza <span class="tenue" id="cont"></span></h2>
+    <div class="controles"><button id="paso" class="prim">Paso ▶</button><button id="todo">Todo</button><button id="reset">Reiniciar</button></div>
+    <div id="traza" class="traza"></div>
+    <h2 style="margin-top:10px">Resultado</h2><pre id="res"></pre>
+  </div>
+</div>
+<p class="pie">Nota: desde Java 9, <code>count()</code> puede saltarse etapas como <code>map</code> cuando ya conoce el tamaño. Por eso nunca pongas efectos secundarios (imprimir, modificar) dentro de <code>map</code> o <code>filter</code>.</p>
+<script>
+const $ = id => document.getElementById(id);
+const DATOS = [
+  { id: 'E1', tipo: 'CAIDA', g: 3, zona: 'Norte' },
+  { id: 'E2', tipo: 'PERDIDO', g: 2, zona: 'Sur' },
+  { id: 'E3', tipo: 'AVALANCHA', g: 5, zona: 'Norte' },
+  { id: 'E4', tipo: 'HIPOTERMIA', g: 4, zona: 'Este' },
+  { id: 'E5', tipo: 'CAIDA', g: 3, zona: 'Sur' },
+  { id: 'E6', tipo: 'PERDIDO', g: 2, zona: 'Norte' },
+  { id: 'E7', tipo: 'HIPOTERMIA', g: 4, zona: 'Norte' },
+  { id: 'E8', tipo: 'AVALANCHA', g: 5, zona: 'Oeste' },
+];
+const show = v => typeof v === 'object' ? `${v.id} ${v.tipo}(${v.g}) ${v.zona}` : `"${v}"`;
+const FIL = { g3: ['e -> e.gravedad() >= 3', e => e.g >= 3], g4: ['e -> e.gravedad() >= 4', e => e.g >= 4], norte: ['e -> e.zona().equals("Norte")', e => e.zona === 'Norte'] };
+let filas, idx, resultado;
+function etapas() {
+  const st = [];
+  if ($('fil').value) st.push({ k: 'filter', arg: FIL[$('fil').value][0], f: FIL[$('fil').value][1] });
+  if ($('map').value) { const p = $('map').value; st.push({ k: 'map', arg: 'Emergencia::' + p, f: e => e[p] }); }
+  if ($('dis').checked) st.push({ k: 'distinct', arg: '' });
+  if ($('sor').checked) st.push({ k: 'sorted', arg: $('map').value ? '' : 'Comparator.comparingInt(Emergencia::gravedad).reversed()' });
+  if ($('lim').value) st.push({ k: 'limit', arg: $('lim').value, n: +$('lim').value });
+  return st;
+}
+function codigo(st) {
+  const ter = { list: '.toList()', count: '.count()', first: '.findFirst()' }[$('ter').value];
+  return 'emergencias.stream()\n' + st.map(s => `    .${s.k}(${s.arg})`).join('\n') + (st.length ? '\n' : '') + '    ' + ter + ';';
+}
+function simular() {
+  const st = etapas(); const ter = $('ter').value;
+  const filas = []; const res = []; let cancelado = false; const vistos = new Set(); let buffer = null; let pasados = 0;
+  function empujar(v, desde, pasos) {
+    for (let i = desde; i < st.length; i++) {
+      const s = st[i];
+      if (s.k === 'filter') { const ok = s.f(v); pasos.push([ok ? 'si' : 'no', `filter ${ok ? '✔' : '✘'}`]); if (!ok) return; }
+      else if (s.k === 'map') { v = s.f(v); pasos.push(['si', `map → ${show(v)}`]); }
+      else if (s.k === 'distinct') { const key = typeof v === 'object' ? v.id : v; const nuevo = !vistos.has(key); vistos.add(key); pasos.push([nuevo ? 'si' : 'no', nuevo ? 'distinct ✔' : 'distinct: repetido ✘']); if (!nuevo) return; }
+      else if (s.k === 'sorted') { buffer.push({ v, i }); pasos.push(['espera', 'sorted: espera a todos…']); return; }
+      else if (s.k === 'limit') { pasados++; pasos.push(['si', `limit ${pasados}/${s.n}`]); if (pasados >= s.n) cancelado = true; }
+    }
+    res.push(v); pasos.push(['fin', ter === 'count' ? `count = ${res.length}` : ter === 'first' ? 'findFirst ✔' : 'toList']);
+    if (ter === 'first') cancelado = true;
+  }
+  const iSorted = st.findIndex(s => s.k === 'sorted'); if (iSorted >= 0) buffer = [];
+  for (const e of DATOS) {
+    const pasos = [];
+    if (cancelado) { filas.push({ origen: e, pasos: [['no', 'no se procesa: ya hay resultado (corto circuito)']] }); continue; }
+    empujar(e, 0, pasos); filas.push({ origen: e, pasos });
+  }
+  if (buffer) {
+    const s = st[iSorted];
+    const cmp = typeof (buffer[0] || {}).v === 'object' ? (a, b) => b.v.g - a.v.g : (a, b) => a.v < b.v ? -1 : a.v > b.v ? 1 : 0;
+    const ord = buffer.slice().sort(cmp);
+    filas.push({ titulo: `sorted ordena ${buffer.length} elemento(s) y los entrega en orden`, pasos: [] });
+    for (const b of ord) {
+      const pasos = [];
+      if (cancelado) { filas.push({ origen: b.v, desdeSorted: true, pasos: [['no', 'ya no se entrega (corto circuito)']] }); continue; }
+      empujar(b.v, iSorted + 1, pasos); filas.push({ origen: b.v, desdeSorted: true, pasos });
+    }
+  }
+  const out = ter === 'count' ? String(res.length) : ter === 'first' ? (res.length ? `Optional[${show(res[0])}]` : 'Optional.empty') : '[' + res.map(show).join(', ') + ']';
+  return { filas, out };
+}
+function reset() {
+  const st = etapas(); $('cod').textContent = codigo(st);
+  const r = simular(); filas = r.filas; resultado = r.out; idx = 0; render();
+}
+function render() {
+  $('traza').innerHTML = filas.slice(0, idx).map(f => f.titulo ? `<div class="aviso">⏸ ${f.titulo}</div>` :
+    `<div>${f.desdeSorted ? '↳ ' : ''}<b>${show(f.origen)}</b> ${f.pasos.map(([c, t]) => `<span class="paso ${c}">${t}</span>`).join('→')}</div>`).join('');
+  $('cont').textContent = `· ${idx}/${filas.length}`;
+  $('res').textContent = idx >= filas.length ? resultado : '(todavía no termina)';
+}
+$('fuente').innerHTML = DATOS.map(e => `<span class="chip">${show(e)}</span>`).join('');
+['fil', 'map', 'dis', 'sor', 'lim', 'ter'].forEach(id => $(id).onchange = reset);
+$('paso').onclick = () => { if (idx < filas.length) { idx++; render(); } };
+$('todo').onclick = () => { idx = filas.length; render(); };
+$('reset').onclick = reset;
+$('fil').value = 'g3'; $('map').value = 'tipo'; $('lim').value = '2';
+reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Relaciones UML</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .tabs button.on { border-color: var(--acento); background: #0c4a6e; }
+  .opciones button { margin: 3px; }
+  .opciones button.bien { border-color: var(--ok); background: #064e3b; }
+  .opciones button.malo { border-color: var(--mal); background: #450a0a; }
+</style>
+</head>
+<body>
+<h1>Relaciones entre clases en UML</h1>
+<p class="sub">Explora cada relación (dibujo UML, sintaxis Mermaid y código Java) y luego ponte a prueba.</p>
+<div class="controles tabs" id="tabs"></div>
+<div class="fila">
+  <div class="col panel">
+    <h2 id="tit">Relación</h2>
+    <svg id="dib" viewBox="0 0 460 150" width="100%" height="150"></svg>
+    <p id="desc"></p>
+  </div>
+  <div class="col panel">
+    <h2>Mermaid</h2><pre id="mer"></pre>
+    <h2>Java</h2><pre id="java"></pre>
+  </div>
+</div>
+<div class="panel" style="margin-top:12px">
+  <h2>Reto: ¿qué relación es? <span id="punt" class="tenue"></span></h2>
+  <pre id="qcod"></pre>
+  <div class="opciones" id="qops"></div>
+  <p id="qfb"></p>
+  <button id="qsig" class="prim">Siguiente</button>
+</div>
+<script>
+const R = [
+  { k: 'herencia', n: 'Herencia (es un)', a: 'Dron', b: 'Unidad', linea: 'solida', fin: 'triangulo', donde: 'b',
+    mer: 'classDiagram\n    Unidad <|-- Dron', java: 'class Dron extends Unidad { }',
+    d: 'El hijo <b>es un</b> padre y hereda su comportamiento. Triángulo vacío apuntando al padre.' },
+  { k: 'realizacion', n: 'Realización (implementa)', a: 'Perro', b: '«interface» Rescatador', linea: 'punteada', fin: 'triangulo', donde: 'b',
+    mer: 'classDiagram\n    Rescatador <|.. Perro', java: 'class Perro implements Rescatador { }',
+    d: 'La clase <b>cumple el contrato</b> de una interfaz. Línea punteada con triángulo vacío.' },
+  { k: 'asociacion', n: 'Asociación (conoce a)', a: 'Unidad', b: 'Emergencia', linea: 'solida', fin: 'flecha', donde: 'b',
+    mer: 'classDiagram\n    Unidad --> Emergencia : atiende', java: 'class Unidad {\n    private Emergencia asignada;\n}',
+    d: 'Un objeto <b>guarda una referencia</b> a otro durante un tiempo. Flecha simple.' },
+  { k: 'agregacion', n: 'Agregación (tiene, pero no es dueño)', a: 'Brigada', b: 'Unidad', linea: 'solida', fin: 'rombo', donde: 'a',
+    mer: 'classDiagram\n    Brigada o-- Unidad', java: 'class Brigada {\n    private final List<Unidad> unidades;\n    Brigada(List<Unidad> unidades) {   // vienen de afuera\n        this.unidades = unidades;\n    }\n}',
+    d: 'El todo <b>agrupa</b> partes que existen por su cuenta: si la brigada se disuelve, las unidades siguen. Rombo vacío en el todo.' },
+  { k: 'composicion', n: 'Composición (dueño de sus partes)', a: 'Mapa', b: 'Celda', linea: 'solida', fin: 'romboLleno', donde: 'a',
+    mer: 'classDiagram\n    Mapa *-- Celda', java: 'class Mapa {\n    private final Celda[][] celdas;\n    Mapa(int n) {\n        celdas = new Celda[n][n];   // las crea el mapa\n    }\n}',
+    d: 'El todo <b>crea y controla</b> la vida de sus partes: sin mapa no hay celdas. Rombo lleno en el todo.' },
+  { k: 'dependencia', n: 'Dependencia (usa)', a: 'Reporte', b: 'Operacion', linea: 'punteada', fin: 'flecha', donde: 'b',
+    mer: 'classDiagram\n    Reporte ..> Operacion', java: 'class Reporte {\n    static void imprimir(Operacion op) { ... }\n}',
+    d: 'Una clase <b>usa</b> otra de forma pasajera (parámetro, variable local). Línea punteada con flecha.' },
+];
+const Q = [
+  ['class Guia extends Unidad {\n    @Override public int velocidad() { return 1; }\n}', 'herencia'],
+  ['class OrdenBurbuja implements Ordenador<Emergencia> { ... }', 'realizacion'],
+  ['class Refugio {\n    private final List<Habitacion> habitaciones = new ArrayList<>();\n    Refugio() {\n        for (int i = 1; i <= 10; i++) habitaciones.add(new Habitacion(i));\n    }\n}', 'composicion'],
+  ['class Expedicion {\n    private final List<Excursionista> grupo;\n    Expedicion(List<Excursionista> grupo) { this.grupo = grupo; }\n}', 'agregacion'],
+  ['class Despachador {\n    void asignar(Unidad u, Emergencia e) {\n        System.out.println(u + " -> " + e);\n    }\n}', 'dependencia'],
+  ['class Paramedico extends Unidad {\n    private Botiquin botiquin;   // se le asigna uno\n    void usar(Botiquin b) { botiquin = b; }\n}', 'asociacion'],
+  ['interface Movimiento { Posicion siguiente(Posicion p); }\nclass EnDiagonal implements Movimiento { ... }', 'realizacion'],
+  ['class Pedido {\n    private final List<Linea> lineas = new ArrayList<>();\n    void agregar(String producto, int cant) {\n        lineas.add(new Linea(producto, cant));\n    }\n}', 'composicion'],
+];
+let actual = 0, qi = 0, aciertos = 0, intentos = 0, respondida = false;
+const orden = [...Q.keys()].sort(() => Math.random() - .5);
+
+function dibujar(r) {
+  const ax = 30, bx = 290, y = 50, w = 140, h = 50;
+  let s = `<rect x="${ax}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+    <text x="${ax + w / 2}" y="${y + 30}" text-anchor="middle" font-size="14">${r.a}</text>
+    <rect x="${bx}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+    <text x="${bx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="${r.b.length > 14 ? 11 : 14}">${r.b}</text>`;
+  const x1 = ax + w, x2 = bx, yy = y + h / 2;
+  const dash = r.linea === 'punteada' ? 'stroke-dasharray="7 5"' : '';
+  let ini = x1, fin = x2;
+  if (r.donde === 'a') ini = x1 + 22; else if (r.fin === 'triangulo') fin = x2 - 16; else fin = x2 - 2;
+  s += `<line x1="${ini}" y1="${yy}" x2="${fin}" y2="${yy}" stroke="#e2e8f0" stroke-width="2" ${dash}/>`;
+  if (r.fin === 'triangulo') s += `<polygon points="${x2},${yy} ${x2 - 16},${yy - 9} ${x2 - 16},${yy + 9}" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>`;
+  if (r.fin === 'flecha') s += `<polyline points="${x2 - 12},${yy - 8} ${x2},${yy} ${x2 - 12},${yy + 8}" fill="none" stroke="#e2e8f0" stroke-width="2"/>`;
+  if (r.fin === 'rombo' || r.fin === 'romboLleno') s += `<polygon points="${x1},${yy} ${x1 + 11},${yy - 7} ${x1 + 22},${yy} ${x1 + 11},${yy + 7}" fill="${r.fin === 'rombo' ? '#0f172a' : '#e2e8f0'}" stroke="#e2e8f0" stroke-width="2"/>`;
+  return s;
+}
+function mostrar(i) {
+  actual = i; const r = R[i];
+  document.querySelectorAll('#tabs button').forEach((b, j) => b.classList.toggle('on', j === i));
+  document.getElementById('tit').textContent = r.n;
+  document.getElementById('dib').innerHTML = dibujar(r);
+  document.getElementById('desc').innerHTML = r.d;
+  document.getElementById('mer').textContent = r.mer;
+  document.getElementById('java').textContent = r.java;
+}
+R.forEach((r, i) => { const b = document.createElement('button'); b.textContent = r.n.split(' (')[0]; b.onclick = () => mostrar(i); document.getElementById('tabs').appendChild(b); });
+
+function pregunta() {
+  respondida = false;
+  const [cod] = Q[orden[qi % Q.length]];
+  document.getElementById('qcod').textContent = cod;
+  document.getElementById('qfb').innerHTML = '';
+  const ops = document.getElementById('qops'); ops.innerHTML = '';
+  R.forEach(r => { const b = document.createElement('button'); b.textContent = r.n.split(' (')[0]; b.dataset.k = r.k; b.onclick = () => responder(b); ops.appendChild(b); });
+  document.getElementById('punt').textContent = `· ${aciertos}/${intentos}`;
+}
+function responder(b) {
+  if (respondida) return; respondida = true; intentos++;
+  const ok = Q[orden[qi % Q.length]][1];
+  const bien = b.dataset.k === ok; if (bien) aciertos++;
+  document.querySelectorAll('#qops button').forEach(x => { if (x.dataset.k === ok) x.classList.add('bien'); else if (x === b) x.classList.add('malo'); });
+  const r = R.find(x => x.k === ok);
+  document.getElementById('qfb').innerHTML = (bien ? '<span class="ok">¡Correcto!</span> ' : '<span class="mal">No exactamente.</span> ') + r.d;
+  document.getElementById('punt').textContent = `· ${aciertos}/${intentos}`;
+  mostrar(R.indexOf(r));
+}
+document.getElementById('qsig').onclick = () => { qi++; pregunta(); };
+mostrar(0); pregunta();
+</script>
+</body>
+</html>

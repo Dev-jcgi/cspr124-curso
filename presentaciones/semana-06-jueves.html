@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S6 · jueves 11 de febrero · Streams</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 6</h1><h2>Map y Streams</h2><p class="sesion">Sesión 2 · jueves 11 de febrero de 2027</p><p class="tema">Streams</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Map</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">¿Qué devuelve <code>map.get(k)</code> en un <code>HashMap</code> si la clave no existe?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">null</li><li class="">0</li><li class="">Lanza excepción</li><li class="">Una lista vacía</li></ol><p class="fragment porque">Por eso existe <code>getOrDefault</code>.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Streams: diez años y contando</h2><p>Los streams llegaron en <strong>Java 8 (2014)</strong> y siguen creciendo: <code>Stream.toList()</code> (Java 16) y los <em>gatherers</em> (Java 24) para operaciones intermedias propias. Un pipeline se parece a una consulta SQL: <code>filter</code> ≈ <code>WHERE</code>, <code>groupingBy</code> ≈ <code>GROUP BY</code>.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>Streams</h1>
+<p>Un <em>stream</em> es una <strong>tubería</strong> de operaciones sobre una secuencia de datos:</p>
+<pre><code data-trim class="language-java">List&lt;String&gt; aprobados = alumnos.stream()          // fuente
+    .filter(a -&gt; a.nota() &gt;= 51)                    // intermedia
+    .sorted(Comparator.comparing(Alumno::nombre))   // intermedia
+    .map(Alumno::nombre)                            // intermedia
+    .toList();                                      // terminal
+</code></pre>
+<ul>
+<li>Las operaciones <strong>intermedias</strong> son <em>perezosas</em>: no hacen nada hasta que hay una <strong>terminal</strong>.</li>
+<li>Un stream <strong>se consume una sola vez</strong>.</li>
+<li>No modifica la colección original.</li>
+</ul></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Streams: lo básico (cont.)</h3><table>
+<thead>
+<tr>
+<th>Intermedias</th>
+<th>Terminales</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filter</code>, <code>map</code>, <code>sorted</code>, <code>distinct</code>, <code>limit</code>, <code>skip</code>, <code>flatMap</code></td>
+<td><code>toList</code>, <code>collect</code>, <code>forEach</code>, <code>count</code>, <code>sum</code>, <code>average</code>, <code>min</code>, <code>max</code>, <code>anyMatch</code>, <code>reduce</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Streams numéricos</h3>
+<pre><code data-trim class="language-java">double promedio = alumnos.stream().mapToInt(Alumno::nota).average().orElse(0);
+</code></pre></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1><code>Collectors</code></h1>
+<pre><code data-trim class="language-java">Map&lt;String, List&lt;Alumno&gt;&gt; porCarrera =
+    alumnos.stream().collect(Collectors.groupingBy(Alumno::carrera));
+
+Map&lt;String, Long&gt; cuantosPorCarrera =
+    alumnos.stream().collect(Collectors.groupingBy(Alumno::carrera, Collectors.counting()));
+
+Map&lt;String, Double&gt; promedioPorCarrera =
+    alumnos.stream().collect(Collectors.groupingBy(Alumno::carrera, TreeMap::new,
+                                                   Collectors.averagingInt(Alumno::nota)));
+
+Map&lt;Boolean, List&lt;Alumno&gt;&gt; aprobados =
+    alumnos.stream().collect(Collectors.partitioningBy(a -&gt; a.nota() &gt;= 51));
+
+String nombres = alumnos.stream().map(Alumno::nombre).collect(Collectors.joining(&quot;, &quot;));
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3>¿Stream o for?</h3>
+<ul>
+<li><strong>Stream</strong>: transformaciones y consultas (filtrar, agrupar, sumar).</li>
+<li><strong>for</strong>: cuando hay efectos secundarios, salidas tempranas complejas o índices.</li>
+<li>En el Capstone, los <strong>algoritmos de ordenamiento</strong> van con ciclos (no con <code>sorted()</code>).</li>
+</ul></section></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Pipeline de streams</h3><iframe class="simframe" data-src="../simuladores/streams-pipeline.html" title="Pipeline de streams"></iframe><p class="enlace"><a href="../simuladores/streams-pipeline.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Evaluación perezosa elemento por elemento.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Cuáles son operaciones <strong>terminales</strong>? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">collect</li><li class="fragment highlight-green correcta">count</li><li class="">filter</li><li class="fragment highlight-green correcta">forEach</li></ol><p class="fragment porque"><code>filter</code> es intermedia y perezosa.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué pasa si reutilizas un stream después de <code>count()</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">IllegalStateException</li><li class="">Devuelve el mismo resultado</li><li class="">Se reinicia</li><li class="">Devuelve vacío</li></ol><p class="fragment porque">Un stream se consume una sola vez.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Necesitas un <code>Map</code> cuyas claves se recorran en orden alfabético.</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">TreeMap</li><li class="">HashMap</li><li class="">LinkedHashMap</li><li class="">EnumMap</li></ol><p class="fragment porque">TreeMap mantiene las claves ordenadas.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: reporte con streams</h2><p class="tenue">Resumir la operación sin bucles manuales.</p><ol><li class="fragment">Emergencias graves (<code>gravedad &gt;= 4</code>) con <code>filter</code> y <code>count</code>.</li><li class="fragment">Agrupar por tipo: <code>Collectors.groupingBy(Emergencia::tipo, Collectors.counting())</code>.</li><li class="fragment">Nombres de unidades ordenados con <code>map</code> + <code>sorted</code> + <code>toList()</code>.</li><li class="fragment">Mostrar que nada se ejecuta hasta la operación terminal (pereza).</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: reporte con streams</h3><pre><code data-trim data-noescape class="language-java">long graves = emergencias.stream()
+        .filter(e -&gt; e.gravedad() &gt;= 4)
+        .count();
+
+Map&lt;TipoEmergencia, Long&gt; porTipo = emergencias.stream()
+        .collect(Collectors.groupingBy(Emergencia::tipo, Collectors.counting()));
+
+List&lt;String&gt; nombres = unidades.stream()
+        .map(Unidad::getNombre)
+        .sorted()
+        .toList();</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Pipelines con pruebas</h2><ol><li>Resuelve los ejercicios de streams y collectors de la semana.</li><li>Reescribe con streams uno de tus bucles de semanas anteriores.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Contar tropas con streams</h2><ol><li>Calcula el total de tropas a partir del parámetro <code>u</code> con streams.</li><li>Valida que todos los valores de <code>u</code> sean números no negativos.</li><li>Prepara la rama del avance de la Semana 7.</li></ol><p class="kiss"><b>KISS:</b> Un <code>Map&lt;String,String&gt;</code> y un método por parámetro. Nada de librerías de línea de comandos.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.6: cola de atención con registro único (equals/hashCode) y conteo con Map</td></tr><tr><td>Hito del Capstone</td><td>Parámetros flexibles</td></tr><tr><td>Entregable</td><td>Lectura de <code>a</code>, <code>t</code>, <code>o</code>, <code>u</code>, <code>f</code> en cualquier orden, con <code>f=10</code> por defecto.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Streams</b>?</p><p class="tenue">Próxima sesión: martes 16 de febrero — Nombres y funciones</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S2 · martes 12 de enero · UML y herencia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 2</h1><h2>UML, herencia, polimorfismo y excepciones</h2><p class="sesion">Sesión 1 · martes 12 de enero de 2027</p><p class="tema">UML y herencia</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Leer y dibujar diagramas de clases UML con Mermaid.</li><li class="fragment">Reutilizar código con herencia (<code>extends</code>, <code>super</code>, <code>@Override</code>).</li><li class="fragment">Entender el polimorfismo: el tipo del objeto decide qué método se ejecuta.</li><li class="fragment">Lanzar, capturar y crear excepciones propias.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Diagramas que viven con el código</h2><p>GitHub (desde 2022) y GitLab dibujan diagramas <strong>Mermaid</strong> escritos dentro del Markdown. Por eso tu UML va en <code>docs/</code> o en el README como texto: se versiona, se revisa en el Merge Request y no se desactualiza en una carpeta olvidada.</p></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Diagramas de clases con Mermaid</h1>
+<p>En el curso los diagramas UML se escriben como <strong>texto</strong> con <a href="https://mermaid.js.org/syntax/classDiagram.html">Mermaid</a>. GitHub y GitLab los dibujan solos dentro de un <code>README.md</code>.</p>
+<pre><code>```mermaid
+classDiagram
+    class Figura {
+        &lt;&lt;abstract&gt;&gt;
+        -String nombre
+        +area() double
+    }
+    class Circulo {
+        -double radio
+        +area() double
+    }
+    Figura &lt;|-- Circulo
+```
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">UML con Mermaid (cont.)</h3><table>
+<thead>
+<tr>
+<th>Símbolo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code> / <code>-</code> / <code>#</code></td>
+<td>público / privado / protegido</td>
+</tr>
+<tr>
+<td><code>&lt;\|--</code></td>
+<td>herencia (<em>es un</em>)</td>
+</tr>
+<tr>
+<td><code>..\|&gt;</code></td>
+<td>implementa una interfaz</td>
+</tr>
+<tr>
+<td><code>--&gt;</code></td>
+<td>asociación (<em>usa / conoce a</em>)</td>
+</tr>
+<tr>
+<td><code>o--</code></td>
+<td>agregación (<em>tiene</em>, la parte vive sola)</td>
+</tr>
+<tr>
+<td><code>*--</code></td>
+<td>composición (<em>se compone de</em>, la parte muere con el todo)</td>
+</tr>
+</tbody>
+</table>
+<p>Abre <code>docs/diagrama.md</code>: tiene el diagrama de esta semana. <strong>El README del Capstone debe incluir un diagrama como este.</strong></p></section></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Herencia</h1>
+<p>La herencia modela una relación <strong>"es un"</strong>: un <code>Gerente</code> <em>es un</em> <code>Empleado</code>.</p>
+<pre><code data-trim class="language-java">public class Gerente extends Empleado {
+    private final double bono;
+    public Gerente(String nombre, double sueldo, double bono) {
+        super(nombre, sueldo);        // primero se construye la parte de Empleado
+        this.bono = bono;
+    }
+    @Override
+    public double sueldoMensual() { return super.sueldoMensual() + bono; }
+}
+</code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Herencia (cont.)</h3><ul>
+<li><code>super(...)</code> llama al constructor del padre y <strong>debe ir primero</strong>.</li>
+<li><code>super.metodo()</code> reutiliza la versión del padre.</li>
+<li><code>@Override</code> pide al compilador que verifique que realmente sobrescribes.</li>
+<li><code>protected</code>: visible para las subclases (úsalo con moderación).</li>
+<li>Java tiene herencia <strong>simple</strong>: una clase extiende solo a una.</li>
+</ul>
+<blockquote>
+<p><strong>Regla práctica:</strong> hereda solo si la subclase puede usarse en <strong>cualquier</strong> lugar donde se use el padre sin sorpresas (lo formalizaremos como <em>Liskov</em> en la Semana 8). Si no, usa composición.</p>
+</blockquote></section></section>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Relaciones entre clases</h1>
+<table>
+<thead>
+<tr>
+<th>Relación</th>
+<th>Pregunta</th>
+<th>Ejemplo</th>
+<th>En código</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Asociación</strong></td>
+<td>¿Lo usa o lo conoce?</td>
+<td><code>Profesor</code> → <code>Curso</code></td>
+<td>atributo o parámetro</td>
+</tr>
+<tr>
+<td><strong>Agregación</strong></td>
+<td>¿Lo tiene, pero puede existir sin él?</td>
+<td><code>Equipo</code> o— <code>Jugador</code></td>
+<td>recibe objetos creados afuera</td>
+</tr>
+<tr>
+<td><strong>Composición</strong></td>
+<td>¿Es parte de él y muere con él?</td>
+<td><code>Casa</code> *— <code>Habitacion</code></td>
+<td>crea sus partes internamente</td>
+</tr>
+<tr>
+<td><strong>Herencia</strong></td>
+<td>¿Es un…?</td>
+<td><code>Gerente</code> ◁— <code>Empleado</code></td>
+<td><code>extends</code></td>
+</tr>
+<tr>
+<td><strong>Dependencia</strong></td>
+<td>¿Lo usa solo un momento?</td>
+<td><code>Reporte</code> ⇢ <code>Impresora</code></td>
+<td>parámetro local</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Relaciones entre clases (cont.)</h3><pre><code data-trim class="language-java">class Equipo {                       // agregación
+    private final List&lt;Jugador&gt; jugadores = new ArrayList&lt;&gt;();
+    void fichar(Jugador j) { jugadores.add(j); }
+}
+class Casa {                         // composición
+    private final List&lt;Habitacion&gt; habitaciones = new ArrayList&lt;&gt;();
+    Casa(int n) { for (int i = 0; i &lt; n; i++) habitaciones.add(new Habitacion()); }
+}
+</code></pre>
+<blockquote>
+<p><strong>Prefiere composición sobre herencia</strong>: es más flexible y evita jerarquías frágiles.</p>
+</blockquote></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Relaciones UML</h3><iframe class="simframe" data-src="../simuladores/uml-relaciones.html" title="Relaciones UML"></iframe><p class="enlace"><a href="../simuladores/uml-relaciones.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Herencia, realización, asociación, agregación, composición y dependencia.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">En Mermaid, ¿qué flecha representa que <code>Circulo</code> hereda de <code>Figura</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta"><code>Figura &lt;|-- Circulo</code></li><li class=""><code>Figura *-- Circulo</code></li><li class=""><code>Figura o-- Circulo</code></li><li class=""><code>Figura --&gt; Circulo</code></li></ol><p class="fragment porque"><code>&lt;|--</code> es generalización/herencia; <code>*--</code> composición, <code>o--</code> agregación, <code>--&gt;</code> asociación.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">Una <code>Universidad</code> crea sus <code>Facultad</code>es y estas desaparecen si se elimina la universidad. Es…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Composición</li><li class="">Agregación</li><li class="">Herencia</li><li class="">Dependencia</li></ol><p class="fragment porque">La parte no existe sin el todo: composición.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: jerarquía de unidades</h2><p class="tenue">Pasar de una clase <code>Unidad</code> a una jerarquía con comportamiento propio.</p><ol><li class="fragment">Dibujar en Mermaid: <code>Unidad</code> ← <code>Guia</code>, <code>Paramedico</code>, <code>Perro</code>, <code>Dron</code>.</li><li class="fragment">Mover a <code>Unidad</code> lo común (nombre, posición, <code>moverA</code>).</li><li class="fragment">Cada subclase define <code>velocidad()</code> (celdas por turno) con <code>@Override</code>.</li><li class="fragment">Usar <code>super(...)</code> en los constructores y mostrar el orden de ejecución.</li><li class="fragment">Agregar <code>Dron</code> sin tocar las otras clases.</li></ol></section>
+<section><section data-bloque="Práctica guiada (FP) · 30 min" class="diagrama" ><h3>Rescate: jerarquía de unidades</h3><figure class="archify estatico"><a href="../diagramas/herencia-unidades.png" target="_blank"><img class="diagimg" data-src="../diagramas/herencia-unidades.png" alt="Rescate: jerarquía de unidades"></a><div class="notas"><div class="nota"><b>Herencia en la práctica</b><ul><li>Cada subclase sobrescribe velocidad() con @Override</li><li>Cada constructor llama a super(nombre, posicion)</li><li>Agregar Dron no obliga a tocar las otras clases</li></ul></div></div><figcaption><a href="../diagramas/herencia-unidades.png" target="_blank">Ver «Rescate: jerarquía de unidades» en grande ↗</a></figcaption></figure></section><section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Así se escribe en Mermaid (para el README)</h3><pre><code data-trim class="language-plaintext">classDiagram
+    Unidad &lt;|-- Guia
+    Unidad &lt;|-- Paramedico
+    Unidad &lt;|-- Perro
+    Unidad &lt;|-- Dron
+    class Unidad {
+        -String nombre
+        -Posicion posicion
+        +moverA(Posicion)
+        +velocidad() int
+    }</code></pre><p class="tenue">GitHub y GitLab dibujan este texto dentro de un <code>README.md</code>.</p></section></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Modelar con herencia</h2><ol><li>Resuelve los ejercicios de la semana (jerarquía y relaciones) hasta que pasen las pruebas.</li><li>Dibuja en Mermaid el diagrama de clases de tu solución.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>UML de las tropas</h2><ol><li>Dibuja en Mermaid la jerarquía de tropas (clase base + 5 tipos) con sus atributos.</li><li>Guárdalo en <code>docs/uml.md</code> en una rama <code>docs/uml-tropas</code> y abre el Merge Request.</li></ol><p class="kiss"><b>KISS:</b> Una clase base y cinco subclases pequeñas. Nada de interfaces 'por si acaso' todavía.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>UML y herencia</b>?</p><p class="tenue">Próxima sesión: jueves 14 de enero — Polimorfismo y excepciones</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

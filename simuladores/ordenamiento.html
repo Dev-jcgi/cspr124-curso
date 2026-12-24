@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Algoritmos de ordenamiento</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  #barras { display: flex; align-items: flex-end; gap: 3px; height: 240px; padding: 6px; background: #0b1222; border-radius: 8px; }
+  #barras div { flex: 1; background: #38bdf8; border-radius: 3px 3px 0 0; position: relative; transition: height .12s; }
+  #barras div.cmp { background: var(--aviso); }
+  #barras div.swp { background: var(--mal); }
+  #barras div.ok { background: var(--ok); }
+  #barras div span { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: .7rem; color: #0f172a; font-weight: 700; }
+  .num { font-size: 1.5rem; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Algoritmos de ordenamiento</h1>
+<p class="sub">Compara cuántas <b>comparaciones</b> e <b>intercambios</b> hace cada algoritmo con los mismos datos. Amarillo = comparando, rojo = moviendo, verde = en su lugar.</p>
+<div class="controles">
+  <select id="alg">
+    <option value="burbuja">Burbuja</option>
+    <option value="seleccion">Selección</option>
+    <option value="insercion">Inserción</option>
+    <option value="merge">Merge sort (referencia)</option>
+    <option value="quick">Quicksort (referencia)</option>
+  </select>
+  <select id="datos">
+    <option value="azar">Al azar</option>
+    <option value="casi">Casi ordenados</option>
+    <option value="orden">Ya ordenados</option>
+    <option value="inverso">Orden inverso</option>
+  </select>
+  <label>n = <input id="n" type="range" min="5" max="40" value="12"> <b id="nv">12</b></label>
+  <button id="bNuevo">Nuevos datos</button>
+  <button id="bPaso">Paso</button>
+  <button id="bRe" title="Volver a los datos iniciales">↺ Reiniciar</button>
+  <button id="bPlay" class="prim">▶ Reproducir</button>
+  <label>velocidad <input id="vel" type="range" min="1" max="100" value="60"></label>
+</div>
+<div class="fila">
+  <div class="col panel" style="flex:2 1 480px"><div id="barras"></div><p id="estado" class="tenue"></p></div>
+  <div class="col panel" style="flex:1 1 240px">
+    <h2>Contadores</h2>
+    <table>
+      <tr><th>Comparaciones</th><td class="num" id="cC">0</td></tr>
+      <tr><th id="tS">Intercambios</th><td class="num" id="cS">0</td></tr>
+      <tr><th>n(n−1)/2</th><td id="cT"></td></tr>
+    </table>
+    <button id="bCarrera" style="margin-top:10px">Carrera: todos con estos datos</button>
+  </div>
+</div>
+<div class="panel" style="margin-top:12px"><h2>Carrera</h2><table id="carrera"><tr><td class="tenue">Pulsa “Carrera” para comparar los algoritmos con los mismos datos.</td></tr></table></div>
+<script>
+const $ = id => document.getElementById(id);
+function* burbuja(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let cambio = false;
+    for (let j = 0; j < n - 1 - i; j++) {
+      yield { t: 'cmp', i: j, j: j + 1 };
+      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; cambio = true; yield { t: 'swap', i: j, j: j + 1 }; }
+    }
+    yield { t: 'ok', k: [n - 1 - i] };
+    if (!cambio) return;
+  }
+}
+function* seleccion(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let m = i;
+    for (let j = i + 1; j < n; j++) { yield { t: 'cmp', i: m, j }; if (a[j] < a[m]) m = j; }
+    if (m !== i) { [a[i], a[m]] = [a[m], a[i]]; yield { t: 'swap', i, j: m }; }
+    yield { t: 'ok', k: [i] };
+  }
+}
+function* insercion(a) {
+  for (let i = 1; i < a.length; i++) {
+    for (let j = i; j > 0; j--) {
+      yield { t: 'cmp', i: j - 1, j };
+      if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; yield { t: 'swap', i: j - 1, j }; } else break;
+    }
+  }
+}
+function* merge(a, lo = 0, hi = a.length) {
+  if (hi - lo < 2) return;
+  const mid = (lo + hi) >> 1;
+  yield* merge(a, lo, mid); yield* merge(a, mid, hi);
+  const izq = a.slice(lo, mid), der = a.slice(mid, hi); let i = 0, j = 0, k = lo;
+  while (i < izq.length && j < der.length) {
+    yield { t: 'cmp', i: lo + i, j: mid + j };
+    a[k] = izq[i] <= der[j] ? izq[i++] : der[j++]; yield { t: 'set', i: k++ };
+  }
+  while (i < izq.length) { a[k] = izq[i++]; yield { t: 'set', i: k++ }; }
+  while (j < der.length) { a[k] = der[j++]; yield { t: 'set', i: k++ }; }
+}
+function* quick(a, lo = 0, hi = a.length - 1) {
+  if (lo >= hi) { if (lo === hi) yield { t: 'ok', k: [lo] }; return; }
+  const p = a[hi]; let i = lo;
+  for (let j = lo; j < hi; j++) {
+    yield { t: 'cmp', i: j, j: hi };
+    if (a[j] < p) { if (i !== j) { [a[i], a[j]] = [a[j], a[i]]; yield { t: 'swap', i, j }; } i++; }
+  }
+  if (i !== hi) { [a[i], a[hi]] = [a[hi], a[i]]; yield { t: 'swap', i, j: hi }; }
+  yield { t: 'ok', k: [i] };
+  yield* quick(a, lo, i - 1); yield* quick(a, i + 1, hi);
+}
+const ALG = { burbuja, seleccion, insercion, merge, quick };
+let base = [], a = [], gen, cC = 0, cS = 0, ok = new Set(), timer = null, ultimo = null, fin = false;
+function datos() {
+  const n = +$('n').value; $('nv').textContent = n;
+  let d = Array.from({ length: n }, (_, i) => i + 1);
+  const tipo = $('datos').value;
+  if (tipo === 'azar') d.sort(() => Math.random() - .5);
+  if (tipo === 'inverso') d.reverse();
+  if (tipo === 'casi') for (let k = 0; k < Math.max(1, n / 8); k++) { const i = Math.floor(Math.random() * (n - 1)); [d[i], d[i + 1]] = [d[i + 1], d[i]]; }
+  base = d; reiniciar();
+}
+function reiniciar() {
+  parar(); a = base.slice(); gen = ALG[$('alg').value](a); cC = cS = 0; ok = new Set(); ultimo = null; fin = false;
+  $('tS').textContent = ['merge'].includes($('alg').value) ? 'Escrituras' : 'Intercambios';
+  $('cT').textContent = a.length * (a.length - 1) / 2; $('estado').textContent = 'Listo.'; render();
+}
+function paso() {
+  if (fin) return false;
+  const r = gen.next();
+  if (r.done) { fin = true; a.forEach((_, i) => ok.add(i)); ultimo = null; $('estado').innerHTML = `<span class="ok">¡Ordenado!</span> ${cC} comparaciones y ${cS} ${$('tS').textContent.toLowerCase()}.`; render(); parar(); return false; }
+  const e = r.value; ultimo = e;
+  if (e.t === 'cmp') { cC++; $('estado').textContent = `¿${a[e.i]} > ${a[e.j]}?`; }
+  if (e.t === 'swap' || e.t === 'set') { cS++; }
+  if (e.t === 'ok') e.k.forEach(k => ok.add(k));
+  render(); return true;
+}
+function parar() { clearTimeout(timer); timer = null; $('bPlay').textContent = '▶ Reproducir'; }
+function play() {
+  if (timer) return parar();
+  if (fin) reiniciar();
+  $('bPlay').textContent = '⏸ Pausa';
+  const tick = () => { if (paso()) timer = setTimeout(tick, 1000 - $('vel').value * 9.8); };
+  tick();
+}
+function render() {
+  const max = Math.max(...a);
+  $('barras').innerHTML = a.map((v, i) => {
+    let c = ok.has(i) ? 'ok' : '';
+    if (ultimo && (ultimo.i === i || ultimo.j === i)) c = ultimo.t === 'cmp' ? 'cmp' : (ultimo.t === 'swap' || ultimo.t === 'set') ? 'swp' : c;
+    return `<div class="${c}" style="height:${v / max * 100}%">${a.length <= 20 ? `<span>${v}</span>` : ''}</div>`;
+  }).join('');
+  $('cC').textContent = cC; $('cS').textContent = cS;
+}
+function carrera() {
+  const filas = Object.keys(ALG).map(k => {
+    const copia = base.slice(); let c = 0, s = 0;
+    for (const e of ALG[k](copia)) { if (e.t === 'cmp') c++; if (e.t === 'swap' || e.t === 'set') s++; }
+    return [k, c, s];
+  });
+  const maxC = Math.max(...filas.map(f => f[1]));
+  $('carrera').innerHTML = '<tr><th>Algoritmo</th><th>Comparaciones</th><th>Intercambios / escrituras</th><th></th></tr>' +
+    filas.map(([k, c, s]) => `<tr><td>${$('alg').querySelector(`[value=${k}]`).textContent}</td><td>${c}</td><td>${s}</td>
+      <td style="width:40%"><div style="height:10px;border-radius:5px;background:#38bdf8;width:${c / maxC * 100}%"></div></td></tr>`).join('');
+}
+$('n').oninput = datos; $('datos').onchange = datos; $('bNuevo').onclick = datos; $('alg').onchange = reiniciar;
+$('bPaso').onclick = () => { parar(); paso(); };
+$('bRe').onclick = reiniciar;
+$('bPlay').onclick = play; $('bCarrera').onclick = carrera;
+datos();
+</script>
+</body>
+</html>

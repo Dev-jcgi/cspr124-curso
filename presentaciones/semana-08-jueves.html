@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8 · jueves 25 de febrero · I, D, GRASP y CUPID</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 8</h1><h2>SOLID, GRASP y CUPID</h2><p class="sesion">Sesión 2 · jueves 25 de febrero de 2027</p><p class="tema">I, D, GRASP y CUPID</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>S, O y L</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">Una clase calcula impuestos, genera el PDF de la factura y la envía por correo. ¿Qué principio viola más claramente?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Responsabilidad única</li><li class="">Liskov</li><li class="">Segregación de interfaces</li><li class="">Ninguno</li></ol><p class="fragment porque">Tiene tres razones para cambiar.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>CUPID: código que da gusto</h2><p>En 2022 Dan North propuso <strong>CUPID</strong> (Composable, Unix philosophy, Predictable, Idiomatic, Domain-based) como propiedades del buen código, en lugar de reglas. GRASP viene del libro de Craig Larman sobre análisis y diseño orientado a objetos.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Inyección de dependencias en la industria</h2><p>Frameworks como Spring construyen los objetos y les pasan sus dependencias por el constructor: es DIP aplicado a gran escala. Tú lo harás a mano, que es exactamente lo mismo sin magia.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>I · <em>Interface Segregation Principle</em></h1>
+<blockquote>
+<p>Ningún cliente debe depender de métodos que no usa.</p>
+</blockquote>
+<pre><code data-trim class="language-java">// ❌ Interfaz &quot;gorda&quot;
+interface Trabajador { void trabajar(); void comer(); void cobrarSueldo(); }
+class Robot implements Trabajador {
+    public void comer() { throw new UnsupportedOperationException(); }   // ¡viola también Liskov!
+    ...
+}
+
+// ✅ Interfaces pequeñas y específicas
+interface Trabajable { void trabajar(); }
+interface Alimentable { void comer(); }
+interface Asalariado { void cobrarSueldo(); }
+class Robot implements Trabajable { ... }
+class Empleado implements Trabajable, Alimentable, Asalariado { ... }
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">I · Segregación de interfaces (cont.)</h3><p>Una interfaz con muchos métodos suele ser señal de que mezcla roles distintos.</p></section></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1>D · <em>Dependency Inversion Principle</em></h1>
+<blockquote>
+<p>Los módulos de alto nivel no deben depender de los de bajo nivel: <strong>ambos dependen de abstracciones</strong>.</p>
+</blockquote>
+<pre><code data-trim class="language-java">// ❌ La lógica de negocio crea su dependencia concreta
+class ServicioPedidos {
+    private final MySqlRepositorio repo = new MySqlRepositorio();
+}
+
+// ✅ Depende de una interfaz y la recibe desde afuera (inyección por constructor)
+class ServicioPedidos {
+    private final Repositorio repo;
+    ServicioPedidos(Repositorio repo) { this.repo = repo; }
+}
+new ServicioPedidos(new RepositorioEnMemoria());   // en pruebas
+new ServicioPedidos(new MySqlRepositorio());       // en producción
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">D · Inversión de dependencias (cont.)</h3><p>Beneficios: se puede <strong>probar</strong> con dobles, <strong>cambiar</strong> la implementación sin tocar la lógica y <strong>leer</strong> las dependencias en la firma del constructor.</p>
+<p>En el Capstone: <code>Troops</code> puede recibir el <code>SortAlgorithm</code> elegido en lugar de crearlo con un <code>if</code> en medio de la lógica.</p></section></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>GRASP: ¿a quién le asigno esta responsabilidad?</h1></section><section data-bloque="Teoría · 30 min" class="denso" ><h3 class="cont">GRASP (cont.)</h3><table>
+<thead>
+<tr>
+<th>Patrón</th>
+<th>Regla</th>
+<th>Ejemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Experto en información</strong></td>
+<td>Asígnala a la clase que tiene los datos para cumplirla</td>
+<td><code>Pedido.total()</code> suma sus líneas; no lo hace <code>Factura</code> preguntando cada precio</td>
+</tr>
+<tr>
+<td><strong>Creador</strong></td>
+<td>B crea A si B contiene, agrega o usa de cerca a A</td>
+<td><code>Batallon</code> crea sus <code>Troop</code></td>
+</tr>
+<tr>
+<td><strong>Controlador</strong></td>
+<td>Un objeto recibe los eventos del sistema y los coordina</td>
+<td><code>Troops.main</code> → <code>JuegoController.ejecutar(args)</code></td>
+</tr>
+<tr>
+<td><strong>Bajo acoplamiento</strong></td>
+<td>Minimiza las dependencias entre clases</td>
+<td>Depender de <code>SortAlgorithm</code>, no de <code>BubbleSort</code></td>
+</tr>
+<tr>
+<td><strong>Alta cohesión</strong></td>
+<td>Las responsabilidades de una clase están muy relacionadas</td>
+<td><code>Tablero</code> dibuja; no parsea parámetros</td>
+</tr>
+<tr>
+<td><strong>Polimorfismo</strong></td>
+<td>Variaciones por tipo → métodos polimórficos</td>
+<td>Cada <code>Troop</code> sabe su símbolo</td>
+</tr>
+<tr>
+<td><strong>Fabricación pura</strong></td>
+<td>Crear una clase "artificial" para mantener la cohesión</td>
+<td><code>ParserParametros</code></td>
+</tr>
+<tr>
+<td><strong>Indirección</strong></td>
+<td>Un intermediario desacopla dos componentes</td>
+<td>Una interfaz entre el juego y la consola</td>
+</tr>
+<tr>
+<td><strong>Variaciones protegidas</strong></td>
+<td>Protege los puntos que cambiarán detrás de interfaces</td>
+<td><code>SortAlgorithm</code></td>
+</tr>
+</tbody>
+</table></section></section>
+<section data-bloque="Teoría · 30 min" class="denso" ><h1>CUPID (Dan North)</h1>
+<p>Más que principios, CUPID describe <strong>propiedades</strong> del código agradable de trabajar:</p>
+<table>
+<thead>
+<tr>
+<th>Propiedad</th>
+<th>Idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C</strong>omposable</td>
+<td>Se combina fácilmente con otro código: API pequeña, pocas dependencias</td>
+</tr>
+<tr>
+<td><strong>U</strong>nix philosophy</td>
+<td>Hace <strong>una cosa</strong> y la hace bien</td>
+</tr>
+<tr>
+<td><strong>P</strong>redictable</td>
+<td>Hace lo que parece; determinista; fácil de observar</td>
+</tr>
+<tr>
+<td><strong>I</strong>diomatic</td>
+<td>Se siente natural en el lenguaje (convenciones de Java, colecciones estándar)</td>
+</tr>
+<tr>
+<td><strong>D</strong>omain-based</td>
+<td>El código habla el lenguaje del problema (<code>Troop</code>, <code>Battlefield</code>, <code>Rank</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>SOLID pregunta "¿cómo estructuro las dependencias?"; CUPID pregunta "¿da gusto trabajar con este código?". Se complementan.</p></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Inversión de dependencias</h3><iframe class="simframe" data-src="../simuladores/inversion-dependencias.html" title="Inversión de dependencias"></iframe><p class="enlace"><a href="../simuladores/inversion-dependencias.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Depender de interfaces y probar con un falso.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">Una subclase sobrescribe un método heredado con <code>throw new UnsupportedOperationException()</code>. ¿Qué principios se ven afectados? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Liskov</li><li class="fragment highlight-green correcta">Segregación de interfaces</li><li class="">Responsabilidad única</li><li class="">Experto en información</li></ol><p class="fragment porque">No se puede sustituir al padre y la interfaz obliga a implementar algo que no aplica.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué patrón GRASP dice que <code>Pedido</code> debe calcular su propio total?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Experto en información</li><li class="">Controlador</li><li class="">Creador</li><li class="">Fabricación pura</li></ol><p class="fragment porque">Pedido tiene las líneas: es el experto.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">La 'D' de CUPID significa…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Basado en el dominio</li><li class="">Inversión de dependencias</li><li class="">DRY</li><li class="">Determinista</li></ol><p class="fragment porque">Domain-based: el código usa el lenguaje del problema.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: depender de abstracciones</h2><p class="tenue">Que <code>Despachador</code> reciba sus colaboradores por constructor.</p><ol><li class="fragment"><code>Despachador</code> crea <code>new ConsolaNotificador()</code> dentro: mostrar por qué es difícil de probar.</li><li class="fragment">Extraer <code>interface Notificador</code> y recibirlo por constructor (DIP).</li><li class="fragment">Escribir un <code>NotificadorFalso</code> para una prueba sin consola.</li><li class="fragment">Partir una interfaz gorda <code>Unidad</code> con <code>volar()</code>, <code>nadar()</code>, <code>caminar()</code> en interfaces pequeñas (ISP).</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: depender de abstracciones</h3><pre><code data-trim data-noescape class="language-java">public interface Notificador { void avisar(String mensaje); }
+
+public class Despachador {
+    private final Notificador notificador;
+    private final Ordenador&lt;Emergencia&gt; ordenador;
+
+    public Despachador(Notificador notificador, Ordenador&lt;Emergencia&gt; ordenador) {
+        this.notificador = notificador;
+        this.ordenador = ordenador;
+    }
+}
+
+// En una prueba:
+var avisos = new ArrayList&lt;String&gt;();
+var d = new Despachador(avisos::add, new OrdenBurbuja&lt;&gt;());</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>ISP y DIP con pruebas</h2><ol><li>Resuelve los ejercicios de ISP y DIP de la semana.</li><li>Escribe una prueba que use un objeto falso inyectado por constructor.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Refactor guiado por SOLID</h2><ol><li>Extrae la responsabilidad elegida el martes a su clase.</li><li><code>Troops</code> debe depender de <code>SortAlgorithm</code> (la interfaz), no de una clase concreta.</li><li>Integra con Merge Request y verifica que la autocorrección sigue igual o mejor.</li></ol><p class="kiss"><b>KISS:</b> Extrae solo lo que te duele cambiar. Tres clases claras valen más que diez interfaces vacías.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.8: refactorizar un sistema aplicando SRP, OCP, LSP, ISP, DIP y YAGNI</td></tr><tr><td>Hito del Capstone</td><td>Diseño sólido</td></tr><tr><td>Entregable</td><td>Al menos una responsabilidad extraída de <code>Troops</code> y uso de <code>SortAlgorithm</code> como tipo.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>I, D, GRASP y CUPID</b>?</p><p class="tenue">Próxima sesión: martes 2 de marzo — Strategy, Factory y Builder</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

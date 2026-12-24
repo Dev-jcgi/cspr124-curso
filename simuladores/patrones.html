@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Patrones de diseño</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  .tabs button.on { border-color: var(--acento); background: #0c4a6e; }
+  .sec { display: none; } .sec.on { display: block; }
+  .obs { border: 1px solid var(--borde); border-radius: 10px; padding: 8px; min-height: 110px; background: #0b1222; transition: box-shadow .3s; }
+  .obs.flash { box-shadow: 0 0 0 3px var(--ok); }
+  .obs.off { opacity: .4; }
+  .capa { border: 2px solid; border-radius: 12px; padding: 10px; margin: 4px; text-align: center; }
+  .carta { display: inline-block; border: 2px solid var(--ok); border-radius: 10px; padding: 10px 14px; margin: 4px; }
+</style>
+</head>
+<body>
+<h1>Patrones de diseño en acción</h1>
+<p class="sub">Cada patrón resuelve un problema concreto. Prueba cada uno y mira el código que lo hace posible.</p>
+<div class="controles tabs" id="tabs">
+  <button data-s="strategy" class="on">Strategy</button><button data-s="observer">Observer</button>
+  <button data-s="factory">Factory</button><button data-s="decorator">Decorator</button>
+</div>
+
+<section class="sec on" id="strategy">
+  <div class="fila">
+    <div class="col panel">
+      <h2>Problema: el criterio de atención cambia según la situación</h2>
+      <div class="controles"><label>Estrategia: <select id="crit">
+        <option value="grav">Por gravedad</option><option value="dist">Por distancia a la base</option><option value="lleg">Por orden de llegada</option></select></label></div>
+      <pre id="sCod"></pre>
+    </div>
+    <div class="col panel"><h2>Orden de atención (mismos datos)</h2><ol id="sRes"></ol>
+      <p class="tenue">El <code>Despachador</code> no cambia: solo recibe otro <code>Comparator</code>. Java ya trae este patrón: <code>list.sort(criterio)</code>.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="observer">
+  <div class="panel">
+    <h2>Problema: varios interesados deben enterarse de un evento sin que la central los conozca</h2>
+    <div class="controles">
+      <label><input type="checkbox" class="sus" value="Marcador" checked> Marcador</label>
+      <label><input type="checkbox" class="sus" value="Bitacora" checked> Bitácora</label>
+      <label><input type="checkbox" class="sus" value="Sirena"> Sirena</label>
+      <button id="oPub" class="prim">central.publicar(nueva emergencia)</button>
+    </div>
+    <div class="fila" id="oPan"></div>
+    <pre id="oCod"></pre>
+  </div>
+</section>
+
+<section class="sec" id="factory">
+  <div class="fila">
+    <div class="col panel">
+      <h2>Problema: crear el objeto correcto a partir de un texto</h2>
+      <div class="controles"><span class="mono">FabricaUnidades.crear(</span><input id="fLetra" type="text" value="K" size="3" maxlength="2"><span class="mono">, base)</span><button id="fCrear" class="prim">Crear</button></div>
+      <div class="controles" id="fBotones"></div>
+      <div id="fRes"></div>
+    </div>
+    <div class="col panel"><pre>public final class FabricaUnidades {
+    private FabricaUnidades() { }
+
+    public static Unidad crear(char letra, Posicion base)
+            throws ParametroInvalidoException {
+        return switch (letra) {
+            case 'G' -> new Guia(base);
+            case 'P' -> new Paramedico(base);
+            case 'K' -> new Perro(base);
+            case 'D' -> new Dron(base);
+            case 'B' -> new Brigadista(base);
+            default -> throw new ParametroInvalidoException(
+                    "unidades", String.valueOf(letra));
+        };
+    }
+}</pre><p class="tenue">El <code>switch</code> vive en un solo lugar. Quien crea unidades no conoce las subclases.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="decorator">
+  <div class="fila">
+    <div class="col panel">
+      <h2>Problema: agregar extras combinables sin una subclase por combinación</h2>
+      <div class="controles">
+        <button class="dec" data-n="Cuerda" data-p="2.0">+ Cuerda</button>
+        <button class="dec" data-n="Linterna" data-p="0.5">+ Linterna</button>
+        <button class="dec" data-n="Botiquin" data-p="1.5">+ Botiquín</button>
+        <button id="dReset" class="peligro">Solo mochila</button>
+      </div>
+      <div id="dCapas"></div>
+    </div>
+    <div class="col panel"><h2>Código</h2><pre id="dCod"></pre><h2>peso() paso a paso</h2><pre id="dTraza"></pre></div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+// pestañas
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+});
+// STRATEGY
+const EMS = [
+  { id: 'E1', tipo: 'CAIDA', g: 3, f: 5, c: 1, lleg: 1 }, { id: 'E2', tipo: 'AVALANCHA', g: 5, f: 0, c: 6, lleg: 2 },
+  { id: 'E3', tipo: 'PERDIDO', g: 2, f: 6, c: 0, lleg: 3 }, { id: 'E4', tipo: 'HIPOTERMIA', g: 4, f: 2, c: 3, lleg: 4 },
+  { id: 'E5', tipo: 'CAIDA', g: 3, f: 1, c: 1, lleg: 5 },
+];
+const dist = e => (7 - e.f) + e.c; // base en (7,0)
+const CRIT = {
+  grav: ['Comparator.comparingInt(Emergencia::gravedad).reversed()', (a, b) => b.g - a.g],
+  dist: ['Comparator.comparingInt(e -> e.posicion().distancia(BASE))', (a, b) => dist(a) - dist(b)],
+  lleg: ['Comparator.comparingInt(Emergencia::llegada)', (a, b) => a.lleg - b.lleg],
+};
+function strategy() {
+  const [txt, f] = CRIT[$('crit').value];
+  $('sCod').textContent = `Comparator<Emergencia> criterio =\n    ${txt};\n\nDespachador d = new Despachador(criterio);\nd.atender(emergencias);   // ordena con el criterio recibido`;
+  $('sRes').innerHTML = EMS.slice().sort(f).map(e => `<li>${e.id} ${e.tipo} — gravedad ${e.g}, distancia ${dist(e)}, llegó ${e.lleg}.º</li>`).join('');
+}
+$('crit').onchange = strategy; strategy();
+// OBSERVER
+const OBS = { Marcador: [], Bitacora: [], Sirena: [] }; let nEv = 0;
+function observer() {
+  const subs = [...document.querySelectorAll('.sus')].filter(c => c.checked).map(c => c.value);
+  $('oPan').innerHTML = Object.keys(OBS).map(k => `<div class="col obs ${subs.includes(k) ? '' : 'off'}" id="o${k}"><b>${k}</b>${subs.includes(k) ? '' : ' <span class="tenue">(no suscrito)</span>'}<div class="log">${OBS[k].map(m => `<div>${m}</div>`).join('')}</div></div>`).join('');
+  $('oCod').textContent = `CentralRadio central = new CentralRadio();\n${subs.map(s => `central.suscribir(new ${s}());`).join('\n')}\n\n// dentro de CentralRadio:\nvoid publicar(Emergencia e) {\n    for (OyenteEmergencia o : oyentes) o.nuevaEmergencia(e);\n}`;
+}
+document.querySelectorAll('.sus').forEach(c => c.onchange = observer);
+$('oPub').onclick = () => {
+  const e = EMS[nEv++ % EMS.length]; const subs = [...document.querySelectorAll('.sus')].filter(c => c.checked).map(c => c.value);
+  const R = { Marcador: `Total recibidas: ${nEv}`, Bitacora: `${new Date().toLocaleTimeString()} ${e.id} ${e.tipo}`, Sirena: e.g >= 4 ? '🚨 ¡Emergencia grave!' : '(gravedad baja: silencio)' };
+  subs.forEach(s => OBS[s].unshift(R[s]));
+  observer();
+  subs.forEach(s => { const el = $('o' + s); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 400); });
+};
+observer();
+// FACTORY
+$('fBotones').innerHTML = 'G P K D B X'.split(' ').map(l => `<button class="fl">${l}</button>`).join(' ');
+const UNI = { G: ['Guia', 1], P: ['Paramedico', 1], K: ['Perro', 2], D: ['Dron', 3], B: ['Brigadista', 1] };
+function crear() {
+  const l = $('fLetra').value.trim().toUpperCase();
+  if (l.length === 1 && UNI[l]) $('fRes').innerHTML = `<div class="carta"><b>${UNI[l][0]}</b><br>velocidad: ${UNI[l][1]} celda(s)/turno<br><span class="tenue">tipo declarado: Unidad</span></div>`;
+  else $('fRes').innerHTML = `<p class="mal">ParametroInvalidoException: Parámetro inválido: unidades=${l || '(vacío)'}</p><p class="tenue">La fábrica es el único lugar que valida qué letras existen.</p>`;
+}
+$('fCrear').onclick = crear;
+document.querySelectorAll('.fl').forEach(b => b.onclick = () => { $('fLetra').value = b.textContent; crear(); });
+crear();
+// DECORATOR
+let capas = [];
+const COLS = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#f87171'];
+function decorator() {
+  let h = '<div class="capa" style="border-color:#94a3b8">Mochila · 5.0 kg</div>';
+  capas.forEach((c, i) => { h = `<div class="capa" style="border-color:${COLS[i % COLS.length]}">${c.n} +${c.p.toFixed(1)} kg ${h}</div>`; });
+  $('dCapas').innerHTML = h;
+  let expr = 'new Mochila()'; capas.forEach(c => expr = `new ${c.n}(${expr})`);
+  $('dCod').textContent = `interface Equipo { double peso(); String descripcion(); }\n\nabstract class Extra implements Equipo {\n    protected final Equipo interior;\n    Extra(Equipo interior) { this.interior = interior; }\n}\n\nclass Cuerda extends Extra {\n    Cuerda(Equipo e) { super(e); }\n    public double peso() { return 2.0 + interior.peso(); }\n    public String descripcion() { return interior.descripcion() + " + cuerda"; }\n}\n\nEquipo e = ${expr};`;
+  const t = []; let total = 5; let ind = '';
+  for (let i = capas.length - 1; i >= 0; i--) { t.push(`${ind}${capas[i].n}.peso() = ${capas[i].p.toFixed(1)} + interior.peso()`); ind += '  '; }
+  t.push(`${ind}Mochila.peso() = 5.0`); capas.forEach(c => total += c.p);
+  $('dTraza').textContent = t.join('\n') + `\n\nTotal = ${total.toFixed(1)} kg`;
+}
+document.querySelectorAll('.dec').forEach(b => b.onclick = () => { capas.push({ n: b.dataset.n, p: +b.dataset.p }); decorator(); });
+$('dReset').onclick = () => { capas = []; decorator(); };
+decorator();
+</script>
+</body>
+</html>

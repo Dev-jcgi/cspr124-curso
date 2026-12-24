@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4 · jueves 28 de enero · Comparar y ordenar</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Repaso · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 4</h1><h2>Colecciones, genéricos y ordenamiento (Mid Capstone)</h2><p class="sesion">Sesión 2 · jueves 28 de enero de 2027</p><p class="tema">Comparar y ordenar</p></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Repaso</td><td>10 min</td></tr><tr><td>Teoría</td><td>30 min</td></tr><tr><td>Práctica guiada (FP)</td><td>25 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>25 min</td></tr></table></section>
+<section data-bloque="Repaso · 10 min" class="" ><h2>Repaso del martes</h2><p>Listas y genéricos</p><ul><li class="fragment">¿Qué dudas quedaron de la práctica individual?</li><li class="fragment">¿Alguien quiere mostrar su solución en 1 minuto?</li></ul></section>
+<section data-bloque="Repaso · 10 min" class="" ><h3>¿Lo recuerdas?</h3><p class="pregunta">¿Qué debe devolver <code>a.compareTo(b)</code> si <code>a</code> debe ir <strong>antes</strong> que <code>b</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Un número negativo</li><li class="">Cero</li><li class="">Un número positivo</li><li class="">true</li></ol><p class="fragment porque">Negativo = antes, 0 = iguales, positivo = después.</p></section>
+<section data-bloque="Teoría · 30 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>¿Qué usa Java por dentro?</h2><p>Desde Java 7, <code>Arrays.sort</code> para objetos y <code>List.sort</code> usan <strong>TimSort</strong> (mezcla de inserción y merge sort, estable), y para tipos primitivos un <strong>Dual-Pivot Quicksort</strong>. Tú implementas los clásicos para entender el costo; en producción se usa la biblioteca.</p></section>
+<section><section data-bloque="Teoría · 30 min" class="denso" ><h1><code>Comparable</code> y <code>Comparator</code></h1>
+<p><strong><code>Comparable&lt;T&gt;</code></strong>: el <strong>orden natural</strong>, definido dentro de la clase.</p>
+<pre><code data-trim class="language-java">public class Alumno implements Comparable&lt;Alumno&gt; {
+    public int compareTo(Alumno o) { return Integer.compare(this.nota, o.nota); }
+}
+</code></pre>
+<p><code>compareTo</code> devuelve <strong>negativo</strong> (va antes), <strong>0</strong> (iguales) o <strong>positivo</strong> (va después). Usa <code>Integer.compare</code>, no <code>a - b</code> (puede desbordar).</p>
+<p><strong><code>Comparator&lt;T&gt;</code></strong>: órdenes <strong>externos</strong>, tantos como quieras.</p>
+<pre><code data-trim class="language-java">Comparator&lt;Alumno&gt; porNombre = Comparator.comparing(Alumno::getNombre);
+Comparator&lt;Alumno&gt; ranking = Comparator.comparingInt(Alumno::getNota).reversed()
+                                       .thenComparing(Alumno::getNombre);
+alumnos.sort(ranking);
+</code></pre></section><section data-bloque="Teoría · 30 min" class="" ><h3 class="cont">Comparable y Comparator (cont.)</h3><blockquote>
+<p>En el Capstone <strong>no</strong> puedes usar <code>Collections.sort</code> ni <code>Arrays.sort</code>: debes implementar los algoritmos. Pero sí puedes (y conviene) que tus algoritmos reciban un <code>Comparator</code>.</p>
+</blockquote></section></section>
+<section><section data-bloque="Teoría · 30 min" class="" ><h1>Algoritmos de ordenamiento</h1>
+<table>
+<thead>
+<tr>
+<th>Algoritmo</th>
+<th>Idea</th>
+<th>Peor caso</th>
+<th>Mejor caso</th>
+<th>Estable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Burbuja</strong></td>
+<td>Intercambia vecinos desordenados; el mayor "sube" al final en cada pasada</td>
+<td>O(n²)</td>
+<td>O(n) con bandera</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><strong>Selección</strong></td>
+<td>Busca el mínimo del resto y lo pone en su lugar</td>
+<td>O(n²)</td>
+<td>O(n²)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>Inserción</strong></td>
+<td>Inserta cada elemento en la parte ya ordenada</td>
+<td>O(n²)</td>
+<td>O(n)</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><strong>Merge sort</strong></td>
+<td>Divide en mitades, ordena y mezcla</td>
+<td>O(n log n)</td>
+<td>O(n log n)</td>
+<td>Sí</td>
+</tr>
+<tr>
+<td><strong>Quick sort</strong></td>
+<td>Particiona alrededor de un pivote</td>
+<td>O(n²)</td>
+<td>O(n log n)</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></section><section data-bloque="Teoría · 30 min" class="denso" ><h3>Burbuja con bandera</h3>
+<pre><code data-trim class="language-java">for (int i = 0; i &lt; n - 1; i++) {
+    boolean cambio = false;
+    for (int j = 0; j &lt; n - 1 - i; j++) {
+        if (a[j] &gt; a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; cambio = true; }
+    }
+    if (!cambio) break;      // ya está ordenado
+}
+</code></pre>
+<p><strong>Estable</strong> = mantiene el orden relativo de elementos iguales (importa al ordenar tropas por rango cuando hay empates).</p>
+<p>El simulador de ordenamiento cuenta las comparaciones de cada algoritmo con los mismos datos.</p></section></section>
+<section data-bloque="Teoría · 30 min" class="" ><h2>Tres algoritmos, la misma idea</h2>
+<table>
+<thead>
+<tr>
+<th>Algoritmo</th>
+<th>Idea</th>
+<th>Comparaciones (peor caso)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Burbuja</td>
+<td>Intercambia vecinos desordenados; el mayor 'sube'</td>
+<td>n(n−1)/2</td>
+</tr>
+<tr>
+<td>Selección</td>
+<td>Busca el menor y lo pone al inicio</td>
+<td>n(n−1)/2</td>
+</tr>
+<tr>
+<td>Inserción</td>
+<td>Inserta cada elemento en la parte ya ordenada</td>
+<td>n(n−1)/2 (n−1 si ya está ordenado)</td>
+</tr>
+</tbody>
+</table>
+<p>Los tres son <strong>O(n²)</strong>. Para listas pequeñas como las del Capstone son suficientes.</p></section>
+<section data-bloque="Teoría · 30 min" class="sim" ><h3>Simulador: Algoritmos de ordenamiento</h3><iframe class="simframe" data-src="../simuladores/ordenamiento.html" title="Algoritmos de ordenamiento"></iframe><p class="enlace"><a href="../simuladores/ordenamiento.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Burbuja, selección, inserción, merge y quick, paso a paso.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué algoritmos son estables en su versión clásica? (varias)</p><p class="tenue">Varias respuestas</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Burbuja</li><li class="fragment highlight-green correcta">Inserción</li><li class="">Selección</li><li class="fragment highlight-green correcta">Merge sort</li></ol><p class="fragment porque">Selección puede intercambiar un elemento por delante de otro igual.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta"><code>public static &lt;T extends Comparable&lt;T&gt;&gt; T maximo(List&lt;T&gt; l)</code> acepta…</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Listas de cualquier tipo que se compare consigo mismo</li><li class="">Solo List<Integer></li><li class="">Cualquier lista</li><li class="">Solo arreglos</li></ol><p class="fragment porque">El límite <code>extends Comparable&lt;T&gt;</code> exige que T tenga <code>compareTo</code>.</p></section>
+<section data-bloque="Teoría · 30 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Por qué evitar <code>return this.edad - otro.edad;</code> en <code>compareTo</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Puede desbordar con valores extremos</li><li class="">No compila</li><li class="">Es más lento</li><li class="">No es estable</li></ol><p class="fragment porque">Restas de int pueden desbordar; usa <code>Integer.compare</code>.</p></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: ordenar emergencias por gravedad</h2><p class="tenue">Implementar un algoritmo propio que reciba el criterio como <code>Comparator</code>.</p><ol><li class="fragment">Escribir <code>OrdenBurbuja implements Ordenador&lt;T&gt;</code> con un <code>Comparator&lt;T&gt;</code>.</li><li class="fragment">Ordenar emergencias por gravedad descendente: <code>Comparator.comparingInt(Emergencia::gravedad).reversed()</code>.</li><li class="fragment">Contar comparaciones e intercambios y compararlos con el simulador.</li><li class="fragment">Probar con una lista vacía, de 1 elemento y ya ordenada.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 25 min" class="codigo" ><h3>Rescate: ordenar emergencias por gravedad</h3><pre><code data-trim data-noescape class="language-java">public class OrdenBurbuja&lt;T&gt; implements Ordenador&lt;T&gt; {
+    @Override
+    public void ordenar(List&lt;T&gt; datos, Comparator&lt;T&gt; criterio) {
+        for (int i = 0; i &lt; datos.size() - 1; i++) {
+            boolean huboCambio = false;
+            for (int j = 0; j &lt; datos.size() - 1 - i; j++) {
+                if (criterio.compare(datos.get(j), datos.get(j + 1)) &gt; 0) {
+                    Collections.swap(datos, j, j + 1);
+                    huboCambio = true;
+                }
+            }
+            if (!huboCambio) return;   // ya está ordenada
+        }
+    }
+}</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Implementa los algoritmos</h2><ol><li><code>Ordenador</code>: burbuja, selección e inserción sobre <code>List&lt;Integer&gt;</code>.</li><li>Ejecuta las pruebas; luego ordena <code>Alumno</code> con un <code>Comparator</code>.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/Ordenador.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Mid Capstone: entrega</h2><ol><li>Con 1 algoritmo, tablero fijo 6×6: imprime la posición inicial y la final.</li><li>Respeta la cabecera exacta del README (<code>Algorithm: [...]</code>, <code>Troops: [...]</code>...).</li><li>Integra a <code>main</code> con su Merge Request y revisa la nota en Releases de Classroom 50.</li></ol><p class="kiss"><b>KISS:</b> Tablero fijo, un algoritmo, sin parámetros opcionales. Primero que funcione; después lo generalizas.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="" ><h2>Esta semana</h2><table class="agenda"><tr><td>Laboratorio</td><td>A.4: implementar una lista propia que cumpla interfaces (List, ordenable, sin repetidos)</td></tr><tr><td>Hito del Capstone</td><td>Mid Capstone</td></tr><tr><td>Entregable</td><td>Un algoritmo, tablero fijo 6×6, salida inicial y final con la cabecera exacta, integrado en <code>main</code>.</td></tr></table><p class="tenue">Enunciados oficiales en Canvas. Entrega con GitHub Flow: rama, Merge Request en GitLab e integración en main.</p></section>
+<section data-bloque="Práctica Capstone · 25 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Comparar y ordenar</b>?</p><p class="tenue">Próxima sesión: martes 2 de febrero — Pilas y colas</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>

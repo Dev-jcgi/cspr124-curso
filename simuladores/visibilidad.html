@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Modificadores de acceso</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  td.c { text-align: center; cursor: pointer; font-size: 1.1rem; }
+  td.c:hover { background: #1e293b; }
+  .pkg { border: 1px dashed var(--borde); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+  .pkg b { color: var(--morado); font-family: var(--mono); font-size: .85rem; }
+  .cls { display: inline-block; border: 1px solid var(--acento); border-radius: 6px; padding: 4px 8px; margin: 4px; font-family: var(--mono); font-size: .85rem; }
+  .grande button { font-size: 1.05rem; padding: 8px 18px; }
+</style>
+</head>
+<body>
+<h1>¿Quién puede ver qué?</h1>
+<p class="sub">Haz clic en cada celda para revelar si el acceso compila. Después prueba el modo reto.</p>
+<div class="fila">
+  <div class="col panel" style="flex:0 1 300px">
+    <h2>El proyecto</h2>
+    <div class="pkg"><b>package rescate.modelo</b><br>
+      <span class="cls">Unidad</span><span class="cls">Brigada</span>
+      <pre>public class Unidad {
+    public    String nombre;
+    protected int energia;
+              int turnos;   // de paquete
+    private   Posicion pos;
+}</pre></div>
+    <div class="pkg"><b>package rescate.app</b><br>
+      <span class="cls">Perro extends Unidad</span><span class="cls">Main</span></div>
+  </div>
+  <div class="col panel">
+    <h2>Tabla de acceso</h2>
+    <table id="tabla"></table>
+    <p id="exp" class="tenue">Haz clic en una celda.</p>
+    <button id="bTodas">Revelar todas</button>
+  </div>
+</div>
+<div class="panel" style="margin-top:12px">
+  <h2>Modo reto <span id="punt" class="tenue"></span></h2>
+  <pre id="q"></pre>
+  <div class="controles grande"><button id="si">Compila</button><button id="no">No compila</button><button id="sig" class="prim">Otra</button></div>
+  <p id="fb"></p>
+</div>
+<script>
+const MOD = [['public', 'nombre'], ['protected', 'energia'], ['(de paquete)', 'turnos'], ['private', 'pos']];
+const DESDE = [
+  ['Unidad', 'misma clase', 'this'],
+  ['Brigada', 'mismo paquete', 'unidad'],
+  ['Perro', 'subclase, otro paquete', 'this'],
+  ['Main', 'otro paquete', 'unidad'],
+];
+const OK = [[1, 1, 1, 1], [1, 1, 1, 0], [1, 1, 0, 0], [1, 0, 0, 0]]; // OK[mod][desde]
+const POR = [
+  ['Siempre visible.', 'Siempre visible.', 'Siempre visible.', 'Siempre visible: es la interfaz pública de la clase.'],
+  ['La propia clase ve todo.', 'protected incluye el mismo paquete.', 'Una subclase hereda el acceso protected (a través de this o de un Perro).', 'Otro paquete y sin herencia: no lo ve.'],
+  ['La propia clase ve todo.', 'Sin modificador = visible en todo el paquete.', 'Heredar no basta: está en otro paquete.', 'Otro paquete: no lo ve.'],
+  ['La propia clase ve todo.', 'private es solo para la propia clase, aunque estén en el mismo paquete.', 'Ni siquiera las subclases ven lo private.', 'Solo la propia clase.'],
+];
+const tabla = document.getElementById('tabla');
+tabla.innerHTML = '<tr><th></th>' + DESDE.map(d => `<th>${d[0]}<br><span class="tenue" style="font-weight:400;font-size:.8rem">${d[1]}</span></th>`).join('') + '</tr>' +
+  MOD.map((m, i) => `<tr><th><code>${m[0]}</code></th>` + DESDE.map((d, j) => `<td class="c" data-i="${i}" data-j="${j}">?</td>`).join('') + '</tr>').join('');
+function revelar(td) {
+  const i = +td.dataset.i, j = +td.dataset.j;
+  td.innerHTML = OK[i][j] ? '<span class="ok">✔</span>' : '<span class="mal">✘</span>';
+  const [clase, , ref] = DESDE[j];
+  document.getElementById('exp').innerHTML = `Desde <b>${clase}</b>: <code>${ref}.${MOD[i][1]}</code> ${OK[i][j] ? '<span class="ok">compila</span>' : '<span class="mal">no compila</span>'}. ${POR[i][j]}`;
+}
+tabla.querySelectorAll('td.c').forEach(td => td.onclick = () => revelar(td));
+document.getElementById('bTodas').onclick = () => tabla.querySelectorAll('td.c').forEach(revelar);
+
+let qi, qj, resp = false, ac = 0, tot = 0;
+function nueva() {
+  qi = Math.floor(Math.random() * 4); qj = Math.floor(Math.random() * 4); resp = false;
+  const [clase, donde, ref] = DESDE[qj];
+  const pkg = qj <= 1 ? 'rescate.modelo' : 'rescate.app';
+  const cab = clase === 'Perro' ? 'public class Perro extends Unidad {' : clase === 'Unidad' ? 'public class Unidad {  // ...' : `public class ${clase} {`;
+  const cuerpo = ref === 'this' ? `    void probar() {\n        var x = this.${MOD[qi][1]};\n    }` : `    void probar(Unidad unidad) {\n        var x = unidad.${MOD[qi][1]};\n    }`;
+  document.getElementById('q').textContent = `package ${pkg};\n\n${cab}\n${cuerpo}\n}\n\n// ${MOD[qi][1]} es ${MOD[qi][0]} en Unidad (paquete rescate.modelo)`;
+  document.getElementById('fb').innerHTML = '';
+}
+function contestar(dice) {
+  if (resp) return; resp = true; tot++;
+  const bien = dice === !!OK[qi][qj]; if (bien) ac++;
+  document.getElementById('fb').innerHTML = (bien ? '<span class="ok">¡Bien!</span> ' : '<span class="mal">No.</span> ') + (OK[qi][qj] ? 'Compila. ' : 'No compila. ') + POR[qi][qj];
+  document.getElementById('punt').textContent = `· ${ac}/${tot}`;
+}
+document.getElementById('si').onclick = () => contestar(true);
+document.getElementById('no').onclick = () => contestar(false);
+document.getElementById('sig').onclick = nueva;
+nueva();
+</script>
+</body>
+</html>

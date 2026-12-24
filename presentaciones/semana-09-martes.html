@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S9 · martes 2 de marzo · Strategy, Factory y Builder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 9</h1><h2>Patrones de diseño</h2><p class="sesion">Sesión 1 · martes 2 de marzo de 2027</p><p class="tema">Strategy, Factory y Builder</p></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Reconocer el problema que resuelve cada patrón.</li><li class="fragment">Aplicar Strategy, Factory, Builder y Observer.</li><li class="fragment">Conocer Decorator, Adapter y Template Method.</li></ul></section>
+<section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>Patrones dentro del JDK</h2><p>El libro <em>Design Patterns</em> (Gamma, Helm, Johnson y Vlissides, 1994) catalogó 23 patrones. Ya los usas: <code>Comparator</code> es un <strong>Strategy</strong>, <code>List.of(...)</code> es una <strong>fábrica estática</strong> y <code>StringBuilder</code> aplica la idea de <strong>Builder</strong>.</p></section>
+<section data-bloque="Teoría · 40 min" class="denso" ><h1>Strategy</h1>
+<p><strong>Problema:</strong> hay varias formas de hacer lo mismo y se quiere elegir una en tiempo de ejecución sin <code>if</code>/<code>switch</code> por todos lados.</p>
+<p><strong>Solución:</strong> cada forma es una clase que implementa una interfaz común; el contexto recibe la estrategia.</p>
+<p><em>(Diagrama interactivo en la diapositiva siguiente.)</em></p>
+<pre><code data-trim class="language-java">interface Ruta { double minutos(double km); }
+class Navegador {
+    private Ruta ruta;
+    void usar(Ruta r) { this.ruta = r; }
+    double tiempo(double km) { return ruta.minutos(km); }
+}
+</code></pre>
+<p><strong>En el Capstone:</strong> <code>SortAlgorithm</code> <strong>es</strong> una estrategia: <code>Troops</code> ordena con la que eligió el usuario (<code>a=b</code>, <code>a=i</code>, …) sin saber cuál es.</p></section>
+<section data-bloque="Teoría · 40 min" class="diagrama" ><h3>Patrón Strategy: Navegador y Ruta</h3><figure class="archify estatico"><a href="../diagramas/strategy-ruta.png" target="_blank"><img class="diagimg" data-src="../diagramas/strategy-ruta.png" alt="Patrón Strategy: Navegador y Ruta"></a><div class="notas"><div class="nota"><b>En el Capstone</b><ul><li>SortAlgorithm es la estrategia</li><li>Troops ordena con la que eligió el usuario sin saber cuál es</li></ul></div></div><figcaption><a href="../diagramas/strategy-ruta.png" target="_blank">Ver «Patrón Strategy: Navegador y Ruta» en grande ↗</a></figcaption></figure></section>
+<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Factory y Builder</h1>
+<h3>Factory (fábrica simple / método fábrica)</h3>
+<p><strong>Problema:</strong> el código cliente no debería saber qué clase concreta instanciar.</p>
+<pre><code data-trim class="language-java">final class FabricaRutas {
+    static Ruta crear(char codigo) {
+        return switch (codigo) {
+            case 'w' -&gt; new Caminando();
+            case 'b' -&gt; new Bicicleta();
+            case 'c' -&gt; new Auto();
+            default -&gt; throw new IllegalArgumentException(&quot;Ruta inválida: &quot; + codigo);
+        };
+    }
+}
+</code></pre>
+<p>El <code>switch</code> existe <strong>una sola vez</strong>, en la fábrica. En el Capstone: convertir <code>a=b</code> en <code>new BubbleSort()</code>.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Builder</h3>
+<p><strong>Problema:</strong> objetos con muchos parámetros opcionales (constructores telescópicos).</p>
+<pre><code data-trim class="language-java">Pizza p = new Pizza.Builder(&quot;grande&quot;).queso().champinones().build();
+</code></pre>
+<h3>Singleton (con cuidado)</h3>
+<p>Garantiza una sola instancia (<code>private</code> constructor + <code>static</code> instancia). Úsalo poco: es un estado global, dificulta las pruebas y oculta dependencias. Casi siempre es mejor <strong>inyectar</strong> el objeto (DIP).</p></section></section>
+<section data-bloque="Teoría · 40 min" class="sim" ><h3>Simulador: Patrones de diseño</h3><iframe class="simframe" data-src="../simuladores/patrones.html" title="Patrones de diseño"></iframe><p class="enlace"><a href="../simuladores/patrones.html" target="_blank">Abrir en una pestaña nueva ↗</a> · Strategy, Observer, Factory y Decorator en acción.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">El usuario elige en tiempo de ejecución cómo ordenar las tropas (burbuja, inserción…). ¿Qué patrón describe <code>SortAlgorithm</code>?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Strategy</li><li class="">Singleton</li><li class="">Observer</li><li class="">Adapter</li></ol><p class="fragment porque">Familia de algoritmos intercambiables detrás de una interfaz.</p></section>
+<section data-bloque="Teoría · 40 min" class="" ><h3>Comprueba</h3><p class="pregunta">¿Qué patrón agrega responsabilidades envolviendo un objeto con otro de la misma interfaz?</p><p class="tenue">Una respuesta</p><ol type="A" class="opciones"><li class="fragment highlight-green correcta">Decorator</li><li class="">Factory</li><li class="">Template Method</li><li class="">Builder</li></ol><p class="fragment porque"><code>new BufferedReader(new InputStreamReader(...))</code> es un ejemplo.</p></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="" ><p class="etiqueta">Práctica guiada · la hace el FP en vivo</p><h2>Rescate: elegir el algoritmo en tiempo de ejecución</h2><p class="tenue">Strategy para ordenar y Factory para crear según un parámetro.</p><ol><li class="fragment"><code>Ordenador&lt;T&gt;</code> ya es la estrategia: mostrar cómo <code>Despachador</code> no sabe cuál usa.</li><li class="fragment"><code>FabricaOrdenadores.crear("burbuja")</code> devuelve la estrategia o lanza <code>ParametroInvalidoException</code>.</li><li class="fragment"><code>FabricaUnidades.crear('K', pos)</code> crea un <code>Perro</code>: el <code>switch</code> vive en un solo lugar.</li><li class="fragment">Medir el tiempo de cada estrategia con <code>System.nanoTime()</code>.</li></ol></section>
+<section data-bloque="Práctica guiada (FP) · 30 min" class="codigo" ><h3>Rescate: elegir el algoritmo en tiempo de ejecución</h3><pre><code data-trim data-noescape class="language-java">public final class FabricaOrdenadores {
+    private FabricaOrdenadores() {}
+
+    public static &lt;T&gt; Ordenador&lt;T&gt; crear(String nombre) throws ParametroInvalidoException {
+        return switch (nombre) {
+            case &quot;burbuja&quot; -&gt; new OrdenBurbuja&lt;&gt;();
+            case &quot;insercion&quot; -&gt; new OrdenInsercion&lt;&gt;();
+            case &quot;seleccion&quot; -&gt; new OrdenSeleccion&lt;&gt;();
+            default -&gt; throw new ParametroInvalidoException(&quot;alg&quot;, nombre);
+        };
+    }
+}
+
+long inicio = System.nanoTime();
+ordenador.ordenar(emergencias, porGravedad);
+long micros = (System.nanoTime() - inicio) / 1_000;</code></pre></section>
+<section data-bloque="Práctica individual · 30 min" class="" ><p class="etiqueta">Práctica individual</p><h2>Strategy y Factory con pruebas</h2><ol><li>Resuelve los ejercicios de la cafetería (fábrica de bebidas, pedidos) de la semana.</li><li>Agrega una bebida nueva tocando solo la fábrica.</li></ol><p class="tenue">Los ejercicios con pruebas están en el curso de JetBrains Academy y en Codio (misma semana).</p><p>Archivos:</p><ul class="archivos"><li><code>ejercicios/FabricaBebidas.java</code></li><li><code>ejercicios/Pedidos.java</code></li></ul><p class="regla">Trabaja en una rama y llévala a <code>main</code> con un Merge Request.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="" ><p class="etiqueta">Práctica Capstone</p><h2>Strategy + Factory en el Capstone</h2><ol><li>Crea una fábrica que devuelva la <code>SortAlgorithm</code> según el parámetro <code>a</code>.</li><li>Un algoritmo desconocido debe terminar en <code>Algorithm: [Invalid]</code>, no en excepción.</li></ol><p class="kiss"><b>KISS:</b> Una fábrica con un <code>switch</code> es suficiente. No necesitas reflexión ni registros dinámicos.</p></section>
+<section data-bloque="Práctica Capstone · 10 min" class="cierre" ><h2>Ticket de salida</h2><p>En una línea: ¿qué fue lo más claro y lo más confuso de <b>Strategy, Factory y Builder</b>?</p><p class="tenue">Próxima sesión: jueves 4 de marzo — Observer, Decorator, Adapter y Template Method</p></section>
+</div></div>
+<div id="bloque"></div>
+<a id="volver" href="../index.html#presentaciones" title="Volver al sitio">⌂</a>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+
+<script>
+if (window.mermaid) mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+function pintar(slide) {
+  document.getElementById('bloque').textContent = slide.dataset.bloque || (slide.parentElement && slide.parentElement.dataset.bloque) || '';
+  const pend = slide.querySelectorAll('pre.mermaid:not([data-processed])');
+  if (pend.length && window.mermaid) mermaid.run({ nodes: pend });
+}
+Reveal.initialize({ hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.04,
+  transition: 'slide', plugins: [RevealHighlight, RevealNotes] })
+  .then(() => pintar(Reveal.getCurrentSlide()));
+Reveal.on('slidechanged', e => pintar(e.currentSlide));
+</script>
+</body>
+</html>
