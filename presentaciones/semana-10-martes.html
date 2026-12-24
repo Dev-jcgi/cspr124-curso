@@ -14,16 +14,17 @@
 <div class="reveal"><div class="slides">
 <section data-bloque="Apertura · 10 min" class="portada" ><p class="curso">Programación 2 · CSPR-124</p><h1>Semana 10</h1><h2>Capstone: integración y presentación final</h2><p class="sesion">Sesión 1 · martes 9 de marzo de 2027</p><p class="tema">Integración, validaciones y pruebas</p></section>
 <section data-bloque="Apertura · 10 min" class="" ><h2>Agenda de hoy</h2><table class="agenda"><tr><th>Bloque</th><th>Tiempo</th></tr><tr><td>Apertura</td><td>10 min</td></tr><tr><td>Teoría</td><td>40 min</td></tr><tr><td>Práctica guiada (FP)</td><td>30 min</td></tr><tr><td>Práctica individual</td><td>30 min</td></tr><tr><td>Práctica Capstone</td><td>10 min</td></tr></table></section>
-<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Integrar validaciones, excepciones propias y medición de tiempo.</li><li class="fragment">Documentar con README y UML.</li><li class="fragment">Presentar y defender el diseño del proyecto.</li></ul></section>
+<section data-bloque="Apertura · 10 min" class="" ><h2>Objetivos de la semana</h2><ul><li class="fragment">Integrar validaciones, excepciones propias, paso a paso con pausas y medición del tiempo.</li><li class="fragment">Documentar con README y UML.</li><li class="fragment">Presentar y defender el diseño del proyecto.</li></ul></section>
 <section data-bloque="Teoría · 40 min" class="actual" ><p class="etiqueta">Mundo real</p><h2>README-driven development</h2><p>Muchos proyectos de código abierto se evalúan primero por su README: qué hace, cómo se ejecuta y un ejemplo. Escribirlo bien es parte del trabajo profesional, no un trámite.</p></section>
-<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Capstone · <em>March of the Legion</em></h1>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Capstone · <em>March of the Legion</em></h1>
 <p>Simulador de tropas por línea de comandos en Java. Integra todo el curso: POO (herencia, abstracción, encapsulación, polimorfismo), colecciones, <strong>algoritmos de ordenamiento propios</strong>, excepciones, código limpio, SOLID y patrones.</p>
-<h3>Estructura obligatoria</h3>
-<pre><code>legion/src/Troops.java          ← clase principal (paquete por defecto)
-legion/src/sort/                ← algoritmos: cada uno implementa sort.SortAlgorithm
+<blockquote>
+<p><strong>La especificación completa está en <code>ESPECIFICACION.md</code> de tu repositorio.</strong> El corrector automático sigue exactamente lo que dice ese archivo. Aquí va el resumen.</p>
+</blockquote></section><section data-bloque="Teoría · 40 min" class="" ><h3>Estructura</h3>
+<pre><code>legion/src/Troops.java          ← clase principal (java Troops ...)
+legion/src/sort/                ← tus algoritmos de ordenamiento
 legion/src/model/               ← Troop (abstracta) y sus subclases
 legion/src/exception/           ← excepciones personalizadas
-docs/                           ← diagrama UML (opcional si está en el README)
 README.md                       ← documentación con diagrama de clases
 </code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3>Parámetros</h3>
 <table>
@@ -37,66 +38,77 @@ README.md                       ← documentación con diagrama de clases
 <tbody>
 <tr>
 <td><code>a</code></td>
-<td>Algoritmo: <code>b</code> Bubble, <code>i</code> Insertion, <code>s</code> Selection (y otros si implementas más)</td>
+<td><code>b</code> Bubble, <code>i</code> Insertion, <code>s</code> Selection (opcionales: <code>m</code>, <code>q</code>, <code>h</code>, <code>c</code>, <code>r</code>)</td>
 <td>Sí</td>
 </tr>
 <tr>
 <td><code>t</code></td>
-<td>Tipo de salida: <code>n</code> números, <code>c</code> caracteres</td>
+<td><code>n</code> números, <code>c</code> caracteres</td>
 <td>Sí</td>
 </tr>
 <tr>
 <td><code>o</code></td>
-<td>Orientación final: <code>n</code> norte, <code>s</code> sur, <code>e</code> este, <code>w</code> oeste</td>
+<td>Orientación: <code>n</code>, <code>s</code>, <code>e</code>, <code>w</code></td>
 <td>Sí</td>
 </tr>
 <tr>
 <td><code>u</code></td>
-<td>Cantidad por tipo: Comandante, Médico, Tanque, Sniper, Infantería (ej. <code>1,1,2,3,5</code>)</td>
+<td>Cantidad por tipo: Comandante, Médico, Tanque, Sniper, Infantería (ej. <code>1,2,5,5,10</code>)</td>
 <td>Sí</td>
 </tr>
 <tr>
 <td><code>f</code></td>
-<td>Tamaño del tablero N×N (por defecto <strong>10</strong>)</td>
+<td>Tamaño del tablero, de 5 a 1000 (por defecto <strong>10</strong>)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>p</code></td>
+<td>Pausa entre pasos en ms, de 0 a 10000 (por defecto <strong>200</strong>)</td>
 <td>No</td>
 </tr>
 </tbody>
-</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Salida (formato exacto de la cabecera)</h3>
-<pre><code>Algorithm: [Bubble sort]
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3>Tropas</h3>
+<p>En el tablero se dibuja el tipo (<code>C M T S I</code> con <code>t=c</code>, <code>0 10 20 30 40</code> con <code>t=n</code>). Cada tropa tiene además un <strong>valor</strong> al azar dentro del rango de su tipo (1–10, 11–20, …, 41–50 con <code>t=n</code>; <code>a</code>–<code>j</code>, <code>k</code>–<code>t</code>, <code>u</code>–<code>z</code> y <code>A</code>–<code>J</code>, <code>K</code>–<code>N</code>, <code>O</code>–<code>X</code> con <code>t=c</code>). Los valores se pueden repetir. Se ordena por tipo, luego por valor (letras sin distinguir mayúsculas) y, si empatan, por orden de creación.</p></section><section data-bloque="Teoría · 40 min" class="denso" ><h3>Salida</h3>
+<pre><code>Algorithm: [Insertion sort]
 Type: [Character]
-Orientation: [North]
-Troops: [12]
+Orientation: [South]
+Troops: [23]
 Battlefield: [10 x 10]
+Pause: [200 ms]
 
 Initial Position:
 ...
+Step 0: [Q, T, k, f, U, ...]
+Step 1: [...]
+...
 Final Position:
 ...
+Sorting time: 0.048 ms
 </code></pre>
-<p>Si un parámetro es inválido, su línea muestra <code>[Invalid]</code> y el programa <strong>termina normalmente</strong>.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Etapas</h3>
+<p>La posición final va en <strong>franjas por tipo</strong> según la orientación; si un tipo no cabe en una franja, sigue en la siguiente. Si un parámetro es inválido, su línea muestra <code>[Invalid]</code>, se imprime <code>Error: "Value of ... is invalid"</code> y el programa <strong>termina normalmente</strong>.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Etapas</h3>
 <table>
 <thead>
 <tr>
 <th>Etapa</th>
 <th>Semana</th>
-<th>Requisitos</th>
+<th>Lo que debe funcionar</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Mid Capstone</td>
 <td>4</td>
-<td>1 algoritmo, tablero 6×6, posición inicial y final</td>
+<td>1 algoritmo, <code>t</code>, <code>o</code>, <code>u</code>, tablero 6×6, posición inicial y final, <code>[Invalid]</code></td>
 </tr>
 <tr>
 <td>Avance</td>
 <td>7</td>
-<td>3 algoritmos, <code>o</code> y <code>f</code> funcionando</td>
+<td>Bubble, Insertion y Selection; <code>f</code> con 10 por defecto; franjas consecutivas</td>
 </tr>
 <tr>
 <td>Final</td>
 <td>10</td>
-<td>Validaciones completas, excepciones propias, medición de tiempo, README con UML</td>
+<td>Paso a paso con <code>p</code>, <code>Sorting time</code> sin pausas, excepciones propias, README con UML</td>
 </tr>
 </tbody>
 </table></section></section>
@@ -107,7 +119,7 @@ Final Position:
 <p>Para un caso propio:</p>
 <pre><code data-trim class="language-bash">cd ~/workspace/legion-capstone
 javac -d out $(find legion/src -name '*.java')
-java -cp out Troops a=i t=c o=e u=1,1,2,3,5 f=8
+java -cp out Troops a=i t=c o=e u=1,1,2,3,5 f=8 p=0
 </code></pre></section><section data-bloque="Teoría · 40 min" class="denso" ><h3>Mientras desarrollas: GitHub Flow</h3>
 <p>Nunca hagas commits directamente en <code>main</code>. Cada funcionalidad (un algoritmo, el parser de parámetros, las excepciones…) va en su propia rama y entra a <code>main</code> por un <strong>Merge Request en GitLab</strong> (la plantilla se carga sola):</p>
 <pre><code data-trim class="language-bash">cd ~/workspace/legion-capstone
@@ -124,12 +136,11 @@ git push origin --delete feature/capstone-&lt;funcionalidad&gt;
 git branch -d feature/capstone-&lt;funcionalidad&gt;
 </code></pre></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Compilar y probar (cont.)</h3><ul>
 <li>Prueba con <code>bash probar.sh</code> <strong>antes</strong> de abrir el Merge Request: los push a las ramas no se corrigen.</li>
-<li>Después de integrar a <code>main</code>, abre tu repositorio en GitHub → <strong>Releases</strong>: verás la tabla de las 10 pruebas con el detalle de los fallos.</li>
+<li>Después de integrar a <code>main</code>, abre tu repositorio en GitHub → <strong>Releases</strong>: verás la tabla de las 15 pruebas con el detalle de los fallos.</li>
 <li>El PR <strong>Feedback</strong> de GitHub es donde el Faculty Practitioner comenta tu código línea por línea: no lo cierres ni lo fusiones.</li>
 <li>La guía completa está en <code>GITHUB_FLOW.md</code> de tu repositorio y en la Semana 1.</li>
 </ul></section></section>
-<section><section data-bloque="Teoría · 40 min" class="denso" ><h1>Cómo se califica</h1>
-<h3>Parte automática (80 pts)</h3>
+<section><section data-bloque="Teoría · 40 min" class="" ><h1>Cómo se califica</h1></section><section data-bloque="Teoría · 40 min" class="denso" ><h3>Parte automática (80 pts)</h3>
 <table>
 <thead>
 <tr>
@@ -142,65 +153,91 @@ git branch -d feature/capstone-&lt;funcionalidad&gt;
 <tr>
 <td>1</td>
 <td>Compila</td>
-<td>10</td>
+<td>5</td>
 </tr>
 <tr>
 <td>2</td>
-<td>Cabecera: algoritmo y tipo</td>
-<td>10</td>
+<td>Cabecera: algoritmo, tipo, orientación, tropas y tablero</td>
+<td>7</td>
 </tr>
 <tr>
 <td>3</td>
-<td>Cantidad de tropas y tablero</td>
-<td>10</td>
+<td>Posición inicial: tablero <code>f × f</code> con las tropas de <code>u</code></td>
+<td>5</td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>f</code> por defecto = 10</td>
-<td>5</td>
+<td>Posición final con <code>o=s</code></td>
+<td>7</td>
 </tr>
 <tr>
 <td>5</td>
-<td>Parámetros inválidos no rompen el programa</td>
-<td>10</td>
+<td>Orientaciones <code>n</code>, <code>e</code> y <code>w</code></td>
+<td>6</td>
 </tr>
 <tr>
 <td>6</td>
-<td>Parámetro inválido muestra <code>Invalid</code></td>
+<td>Franjas consecutivas cuando un tipo no cabe en una fila</td>
 <td>5</td>
 </tr>
 <tr>
 <td>7</td>
-<td>Algoritmos propios (sin <code>Collections.sort</code>/<code>Arrays.sort</code>)</td>
-<td>10</td>
+<td><code>f</code> por defecto = 10</td>
+<td>4</td>
 </tr>
 <tr>
 <td>8</td>
-<td>Al menos 3 algoritmos (<code>implements SortAlgorithm</code>)</td>
-<td>10</td>
+<td>Parámetros inválidos no rompen el programa</td>
+<td>5</td>
 </tr>
 <tr>
 <td>9</td>
-<td>Excepciones personalizadas</td>
-<td>5</td>
+<td>Parámetros inválidos muestran <code>[Invalid]</code> o <code>Error</code></td>
+<td>4</td>
 </tr>
 <tr>
 <td>10</td>
-<td>README con UML</td>
+<td>Bubble, Insertion y Selection</td>
+<td>8</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Algoritmos propios (sin ordenamiento de biblioteca)</td>
 <td>5</td>
 </tr>
+<tr>
+<td>12</td>
+<td>Paso a paso: los pasos terminan ordenados</td>
+<td>7</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Pausa <code>p</code> y <code>Sorting time</code> sin pausas</td>
+<td>6</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Excepciones personalizadas</td>
+<td>3</td>
+</tr>
+<tr>
+<td>15</td>
+<td>README con UML</td>
+<td>3</td>
+</tr>
 </tbody>
-</table>
+</table></section><section data-bloque="Teoría · 40 min" class="" ><h3 class="cont">Cómo se califica (cont.)</h3><p>El corrector no compara texto fijo: calcula la posición final esperada a partir de <code>u</code>, <code>f</code>, <code>o</code> y <code>t</code>, y revisa que los pasos terminen ordenados.</p>
 <p>La misma corrección se ejecuta en dos lugares:
-- <strong>GitHub Actions</strong> (Classroom 50), cada vez que cambia <code>main</code>: es la nota oficial de la parte automática.</p></section><section data-bloque="Teoría · 40 min" class="" ><h3>Parte manual (rúbrica de Canvas)</h3>
+- <strong>GitHub Actions</strong> (Classroom 50), cada vez que cambia <code>main</code>: es la nota oficial de la parte automática.</p>
+<h3>Parte manual (rúbrica de Canvas)</h3>
 <p>POO, código limpio, SOLID y patrones, documentación, historial de commits y presentación. Se revisa en el PR <strong>Feedback</strong> y en la defensa.</p></section></section>
 <section data-bloque="Teoría · 40 min" class="" ><h2>Lista de cierre (KISS)</h2>
 <ol>
 <li><strong>Compila</strong> desde cero con el comando del README.</li>
-<li><strong>Cabecera exacta</strong> para entradas válidas.</li>
+<li><strong>Cabecera exacta</strong> (las seis líneas de <code>ESPECIFICACION.md</code>) y posición final idéntica en los comandos de prueba.</li>
 <li><strong><code>[Invalid]</code></strong> en la línea del parámetro inválido, sin excepciones sin capturar.</li>
 <li><strong>Excepciones propias</strong> en el paquete <code>exception</code>.</li>
-<li><strong>Tiempo medido</strong> del ordenamiento.</li>
+<li><strong>Paso a paso</strong> con la pausa <code>p</code> y <code>Sorting time</code> sin contar las pausas.</li>
 <li><strong>README con UML</strong> actualizado.</li>
 <li>Todo integrado en <code>main</code> antes de la fecha límite.</li>
 </ol></section>
