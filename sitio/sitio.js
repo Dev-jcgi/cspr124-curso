@@ -1,13 +1,8 @@
-// Sitio CSPR-124: deslizador vertical, desbloqueo por semana, modo practitioner y listas persistentes.
+// Sitio CSPR-124: deslizador vertical, desbloqueo por semana y listas persistentes.
 (function () {
-  // Modo practitioner: ?fp=1 lo activa (se recuerda), ?fp=0 lo apaga.
-  // Modo practitioner: ?fp=1 o #fp lo activan (se recuerda en este navegador); ?fp=0 o #fp-no lo apagan.
   const guardar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
   const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const q = new URLSearchParams(location.search);
-  if (q.get('fp') === '1' || location.hash === '#fp') guardar('cspr124-fp', '1');
-  if (q.get('fp') === '0' || location.hash === '#fp-no') guardar('cspr124-fp', null);
-  const FP = leer('cspr124-fp') === '1' || location.hash === '#fp';
+  const FP = false;
   if (window.mermaid) window.mermaid.initialize({ startOnLoad: false, theme: 'dark' });
   const pintarMermaid = raiz => {
     if (!window.mermaid) return;
@@ -92,7 +87,7 @@
   });
   progreso();
 
-  // Pestañas de semanas (guía del practitioner)
+  // Pestañas de semanas
   const tabs = document.querySelectorAll('.tabs button[data-sem]');
   const mostrar = n => {
     tabs.forEach(b => b.classList.toggle('on', b.dataset.sem === n));
