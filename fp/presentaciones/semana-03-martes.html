@@ -44,7 +44,25 @@
   const NOMBRE = 'cspr124-fp-clave';
   const bytes = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
   const base64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
-  const leer = () => { try { return sessionStorage.getItem(NOMBRE) || localStorage.getItem(NOMBRE); } catch (e) { return null; } };
+  // La vista del orador (tecla S) abre otra ventana cuyos marcos cargan esta misma página: si aquí no hay
+  // sesión, se busca en las ventanas relacionadas del mismo sitio (el marco padre y la presentación que la abrió).
+  const ventanas = () => {
+    const v = [window];
+    const agregar = w => { if (w && !v.includes(w)) v.push(w); };
+    agregar(window.parent);
+    agregar(window.top);
+    agregar(window.opener);
+    try { agregar(window.top.opener); } catch (e) { /* otro sitio */ }
+    return v;
+  };
+  const leer = () => {
+    for (const w of ventanas()) {
+      for (const almacen of ['sessionStorage', 'localStorage']) {
+        try { const x = w[almacen].getItem(NOMBRE); if (x) return x; } catch (e) { /* otro sitio o sin almacenamiento */ }
+      }
+    }
+    return null;
+  };
   const guardar = (valor, recordar) => {
     try { sessionStorage.setItem(NOMBRE, valor); if (recordar) localStorage.setItem(NOMBRE, valor); } catch (e) { /* sin almacenamiento */ }
   };
@@ -81,7 +99,7 @@
   if (guardada && guardada.startsWith(c.sal + ':')) {
     let html = null;
     try { html = await descifrar(bytes(guardada.slice(c.sal.length + 1))); } catch (e) { /* clave de otra contraseña: se pide de nuevo */ }
-    if (html !== null) { await mostrar(html); return; }
+    if (html !== null) { guardar(guardada, false); await mostrar(html); return; }
   }
   const form = document.getElementById('acceso');
   const error = document.getElementById('error');
